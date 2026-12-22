@@ -18,7 +18,7 @@
 //  Units are metres in the room's own axes: x right, y into the room, z up.
 // =============================================================================
 import * as THREE from 'three';
-import { createStage, projects } from './stage.js?v=1';
+import { createStage, projects } from './stage.js?v=2';
 
 const canvas = document.querySelector('[data-room-canvas]');
 const root = document.documentElement;
