@@ -12,8 +12,6 @@
 <link rel="stylesheet" href="omniful-ds/embed.css" />
 <link rel="stylesheet" href="study.css?v=1" />
 <style>
-  .ds-shots { display: grid; gap: 24px; }
-  .ds-shots .sv { margin: 0; }
   .ds-audit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0 4px; }
   @media (min-width: 701px) { .sv-row:first-child .ds-audit { min-height: 138px; } }
   .ds-audit > span:not(.ds-line) { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; background: #5468FA; color: #fff; font: 500 13px/1 'Poppins', sans-serif; }
@@ -45,6 +43,7 @@
 </head>
 <body class="study" data-project="omniful-ds">
 <div id="app"></div>
+<template id="ds-hero-board"><div style="position:relative;overflow:hidden;background:linear-gradient(150deg,#F4F5FE,#EEF0FE);aspect-ratio:16/10;container-type:inline-size;font-family:Poppins,system-ui,sans-serif;color:#222;padding:2.6cqw 3cqw;display:flex;flex-direction:column;gap:1.6cqw;"><div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:0.7cqw;"><div style="width:1.7cqw;height:1.7cqw;background:#5468FA;border-radius:0.45cqw;transform:rotate(45deg);flex:none;"></div><div style="font-size:1.5cqw;font-weight:700;color:#1A1C21;letter-spacing:-0.01em;">Omniful DS</div></div><div style="font-size:0.95cqw;color:#8C9196;">55 tokens · 230 icons · 30+ components</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw;flex:1;min-height:0;"><div style="border:1.5px dashed #C7CDFB;border-radius:0.9cqw;padding:1.4cqw;display:flex;flex-direction:column;gap:0.9cqw;background:rgba(255,255,255,0.4);"><div style="display:flex;align-items:center;gap:0.5cqw;font-size:1.05cqw;font-weight:700;color:#5468FA;"><span style="font-size:0.85cqw;">◆</span>Buttons</div><div style="background:#5468FA;color:#fff;border-radius:0.5cqw;padding:0.75cqw;text-align:center;font-weight:600;font-size:1.05cqw;">Button CTA</div><div style="background:#EEF0FE;color:#5468FA;border-radius:0.5cqw;padding:0.75cqw;text-align:center;font-weight:600;font-size:1.05cqw;">Button CTA</div><div style="border:1px solid #DEDEDE;border-radius:0.5cqw;padding:0.75cqw;text-align:center;font-weight:600;font-size:1.05cqw;color:#444;background:#fff;">Button CTA</div></div><div style="border:1.5px dashed #C7CDFB;border-radius:0.9cqw;padding:1.4cqw;display:flex;flex-direction:column;gap:0.9cqw;background:rgba(255,255,255,0.4);"><div style="display:flex;align-items:center;gap:0.5cqw;font-size:1.05cqw;font-weight:700;color:#5468FA;"><span style="font-size:0.85cqw;">◆</span>Tags</div><div style="display:flex;flex-wrap:wrap;gap:0.5cqw;"><span style="background:#E6F1E6;color:#067603;font-size:0.9cqw;font-weight:600;padding:0.35cqw 0.8cqw;border-radius:999px;">Delivered</span><span style="background:#FEE3CE;color:#F9720A;font-size:0.9cqw;font-weight:600;padding:0.35cqw 0.8cqw;border-radius:999px;">Picking</span><span style="background:#E5FCFF;color:#00CFE8;font-size:0.9cqw;font-weight:600;padding:0.35cqw 0.8cqw;border-radius:999px;">In transit</span><span style="background:#FFE5E5;color:#C21808;font-size:0.9cqw;font-weight:600;padding:0.35cqw 0.8cqw;border-radius:999px;">Failed</span></div><div style="display:flex;align-items:center;gap:0.5cqw;font-size:1.05cqw;font-weight:700;color:#5468FA;margin-top:0.4cqw;"><span style="font-size:0.85cqw;">◆</span>Avatars</div><div style="display:flex;"><div style="width:2.6cqw;height:2.6cqw;border-radius:50%;background:#CCD2FD;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:0.9cqw;font-weight:700;color:#495AD9;">AF</div><div style="width:2.6cqw;height:2.6cqw;border-radius:50%;background:#5468FA;border:2px solid #fff;margin-left:-0.7cqw;display:flex;align-items:center;justify-content:center;font-size:0.9cqw;font-weight:700;color:#fff;">OH</div><div style="width:2.6cqw;height:2.6cqw;border-radius:50%;background:#495AD9;border:2px solid #fff;margin-left:-0.7cqw;display:flex;align-items:center;justify-content:center;font-size:0.9cqw;font-weight:700;color:#fff;">YA</div></div></div></div><div style="border:1.5px dashed #C7CDFB;border-radius:0.9cqw;padding:1.4cqw;display:flex;align-items:center;gap:2cqw;background:rgba(255,255,255,0.4);"><div style="display:flex;gap:0.9cqw;"><div><div style="width:4.4cqw;height:3.2cqw;border-radius:0.5cqw;background:#5468FA;"></div><div style="font-size:0.85cqw;color:#8C9196;margin-top:0.35cqw;">500 · #5468FA</div></div><div><div style="width:4.4cqw;height:3.2cqw;border-radius:0.5cqw;background:#CCD2FD;"></div><div style="font-size:0.85cqw;color:#8C9196;margin-top:0.35cqw;">200 · #CCD2FD</div></div><div><div style="width:4.4cqw;height:3.2cqw;border-radius:0.5cqw;background:#067603;"></div><div style="font-size:0.85cqw;color:#8C9196;margin-top:0.35cqw;">Green</div></div><div><div style="width:4.4cqw;height:3.2cqw;border-radius:0.5cqw;background:#F9720A;"></div><div style="font-size:0.85cqw;color:#8C9196;margin-top:0.35cqw;">Orange</div></div></div><div style="flex:1;min-width:0;"><div style="font-size:0.85cqw;color:#8C9196;font-weight:600;">Typography · Poppins</div><div style="font-size:2.2cqw;font-weight:600;color:#1A1C21;letter-spacing:-0.02em;line-height:1.15;">Design system</div></div></div></div></template>
 
 <!-- Live component library — rendered INLINE on this page (no iframe, no second page) -->
 <div class="ds-embed" id="ds-library" data-comment-anchor="71bdcd8f27-section" hidden>
@@ -154,8 +153,6 @@
 
 <script>window.PROJECT_KEY = "omniful-ds";</script>
 <script src="projects-data.js"></script>
-<script src="project-screens-ds-icons.js"></script>
-<script src="project-screens-ds.js"></script>
 <script>
 window.STUDY_PAGE = {
   story: ['role', 'findings', 'options', 'tested', 'outcomes'],
@@ -176,22 +173,9 @@ window.STUDY_PAGE = {
       });
     }
   },
-  hero: function (P, S) { return S.stage(S.laptop({ html: DS_SCREENS.board, title: 'The Omniful component library' })); },
-  tag: 'WMS · OMS · TMS',
-  screens: function (P, S) {
-    // the four principles, pinned to where they show on a real screen
-    var at = [[90.1, 14.6], [62.5, 69.8], [81.4, 29.3], [5, 23.7]];
-    var wms = S.annotate({
-      title: 'WMS: picking waves, with the four rules it follows',
-      frame: S.browser({ html: DS_SCREENS.wms, url: 'app.omniful.com/wms/waves', title: 'WMS picking waves' }),
-      notes: P.principles.map(function (r, i) { return { x: at[i][0], y: at[i][1], t: r.h, s: r.b.split(/\.\s/)[0].replace(/\.$/, '') + '.' }; })
-    });
-    return '<div class="ds-shots">' + S.stage(wms) + [
-      ['oms', 'app.omniful.com/oms/orders/OM-48291', 'OMS: order detail', 'Stepper, banner and cards on the same spacing and type scale.'],
-      ['tms', 'app.omniful.com/tms/trips', 'TMS: live trips', 'Different product, same rail, buttons and status colours.']
-    ].map(function (s) { return S.stage(S.figure(S.browser({ html: DS_SCREENS[s[0]], url: s[1], title: s[2] }), s[2], s[3])); }).join('') + '</div>';
-  },
-  blocks: [{ after: 'screens', node: '#ds-library', label: 'Component library', title: 'Explore every component', aside: 'Live: hover, click, toggle, type' }]
+  // the original hero board, unchanged
+  hero: function (P, S) { return S.stage(S.laptop({ html: document.getElementById('ds-hero-board').innerHTML, title: 'Omniful DS' })); },
+  blocks: [{ after: 'approach', node: '#ds-library', label: 'Component library', title: 'Explore every component', aside: 'Live: hover, click, toggle, type' }]
 };
 </script>
 <script src="study.js?v=1"></script>
