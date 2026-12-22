@@ -11,6 +11,9 @@
      screens html | fn(P, Study)  replaces window.PROJECT_SCREENS
      tag     'string'             note beside the Screens heading
      omit    ['challenge', …]     section ids to leave out
+     story   ['role','goals','findings','options','tested','outcomes','measures']
+                                  extra parts drawn from projects-data.js
+     visuals { challenge: html | fn, … }  a story visual inside that section
      blocks  [{ after:'overview', node:'#id' | html, label, title }]
                                   full-width custom sections
    ============================================================ */
@@ -27,6 +30,9 @@
   // a fixed-size design (w × h) scaled to whatever width it is given
   function fit(o) {
     return '<div class="st-fit" data-w="' + o.w + '" style="aspect-ratio:' + o.w + '/' + o.h + '">' + content(o, o.title || 'Product screen') + '</div>';
+  }
+  function visual(kind, o, inner) {
+    return '<figure class="sv sv--' + kind + '">' + (o.title ? '<figcaption>' + o.title + '</figcaption>' : '') + inner + '</figure>';
   }
   function merge(d, o) { var r = {}, k; for (k in d) r[k] = d[k]; for (k in o) r[k] = o[k]; return r; }
   var Study = {
@@ -50,6 +56,45 @@
       return '<figure class="st-figure">' + frame + (title ? '<figcaption><b>' + title + '</b>' + (sub || '') + '</figcaption>' : '') + '</figure>';
     },
     row: function (items) { return '<div class="st-row">' + items.join('') + '</div>'; },
+    /* ---- story visuals: plain HTML in the page's own type and colours ---- */
+    // steps: [{ t:'Title', s:'one line', key:true }]
+    flow: function (o) {
+      return visual('flow', o, '<ol class="sv-flow">' + o.steps.map(function (x) {
+        return '<li' + (x.key ? ' class="is-key"' : '') + '><b>' + x.t + '</b>' + (x.s ? '<span>' + x.s + '</span>' : '') + '</li>';
+      }).join('') + '</ol>');
+    },
+    // before / after: { title, rows:[{ label, steps:['Send', …] }], total:'5 codes', note }
+    compare: function (o) {
+      function side(d, after) {
+        return '<div class="sv-side' + (after ? ' is-after' : '') + '"><p class="sv-side__h">' + (d.title || (after ? 'After' : 'Before')) + '</p>' +
+          '<div class="sv-rows">' + (d.rows || []).map(function (x) {
+            return '<div class="sv-row' + (x.key ? ' is-key' : '') + '">' + (x.label ? '<span class="sv-row__l">' + x.label + '</span>' : '') +
+              '<span class="sv-chips">' + x.steps.map(function (t) { return '<i>' + t + '</i>'; }).join('') + '</span></div>';
+          }).join('') + '</div>' +
+          (d.total ? '<p class="sv-total"><b>' + d.total + '</b>' + (d.note || '') + '</p>' : '') + '</div>';
+      }
+      return visual('compare', o, '<div class="sv-compare">' + side(o.before) + side(o.after, true) + '</div>');
+    },
+    // one cause and what it leads to: { cause:'…', effects:[{ t, s }] }
+    breakdown: function (o) {
+      return visual('breakdown', o, '<div class="sv-break"><p class="sv-cause">' + o.cause + '</p><ul>' + o.effects.map(function (x) {
+        return '<li><b>' + x.t + '</b>' + (x.s ? '<span>' + x.s + '</span>' : '') + '</li>';
+      }).join('') + '</ul></div>');
+    },
+    // numbered callouts on a frame: { title, frame, notes:[{ x:40, y:20, t, s }] }, x and y in % of the frame
+    annotate: function (o) {
+      return visual('annotate', o, '<div class="sv-pinned">' + o.frame + o.notes.map(function (x, i) {
+        return '<i style="left:' + x.x + '%;top:' + x.y + '%">' + (i + 1) + '</i>';
+      }).join('') + '</div><ol>' + o.notes.map(function (x) {
+        return '<li><b>' + x.t + '</b>' + (x.s ? '<span>' + x.s + '</span>' : '') + '</li>';
+      }).join('') + '</ol>');
+    },
+    // alternatives weighed: items [{ h, b, chosen:true }]
+    options: function (o) {
+      return visual('options', o, '<div class="sv-options">' + o.items.map(function (x) {
+        return '<div class="' + (x.chosen ? 'is-chosen' : '') + '"><small>' + (x.chosen ? 'Chosen' : 'Rejected') + '</small><b>' + x.h + '</b><span>' + x.b + '</span></div>';
+      }).join('') + '</div>');
+    },
     stage: function (inner) { return '<div class="st-stage">' + inner + '</div>'; },
     scale: scale
   };
@@ -87,7 +132,8 @@
   function hrefOf(k) { return 'project-' + (k === 'omniful-ds' ? 'design-system-omniful' : k) + '.html'; }
   function caseAt(i) { return ORDER[(i + ORDER.length) % ORDER.length]; }
   function val(v) { return typeof v === 'function' ? v(P, Study) : (v || ''); }
-  var omit = cfg.omit || [];
+  var omit = cfg.omit || [], story = cfg.story || [], visuals = cfg.visuals || {};
+  function has(k) { return story.indexOf(k) > -1; }
 
   var n = 0;
   function num() { n += 1; return ('0' + n).slice(-2); }
@@ -111,12 +157,13 @@
 
   var parts = {
     overview: function () {
-      return P.overview ? sec('overview', 'Overview', '<div class="st-prose">' + P.overview.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>') : '';
+      return P.overview ? sec('overview', 'Overview', '<div class="st-prose">' + P.overview.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>' + (has('role') && point(/my role/i) ? '<div class="st-notes"><div class="st-note"><h4>My role</h4><p>' + point(/my role/i).b + '</p></div></div>' : '') + val(visuals.overview)) : '';
     },
     challenge: function () {
       if (!P.challenge) return '';
       var h = '<p class="st-lead">' + P.challenge + '</p>';
       if (P.insights && P.insights.lead) h += '<p class="st-prose">' + P.insights.lead + '</p>';
+      h += val(visuals.challenge);
       if (P.insights && P.insights.pains && P.insights.pains.length) {
         h += '<div class="st-pains">' + P.insights.pains.map(function (p) { return '<div class="st-pain"><h4>' + p.h + '</h4><p>' + p.b + '</p></div>'; }).join('') + '</div>';
       }
@@ -125,20 +172,39 @@
         h += '<figure class="st-quote">' + (ev.quote ? '<blockquote>“' + ev.quote.text + '”</blockquote><figcaption>' + ev.quote.who + '</figcaption>' : '') +
           (ev.sample ? '<p><b>Research</b> ' + ev.sample + '</p>' : '') + '</figure>';
       }
+      var fnd = has('findings') && P.research && P.research.findings, gl = has('goals') && P.goals;
+      function list(title, items) {
+        return items && items.length ? '<div class="st-measures"><h3>' + title + '</h3><ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' : '';
+      }
+      if (fnd) h += list('What I found', fnd);
+      if (gl) h += '<div class="st-goals">' + list('Business goals', gl.business) + list('User goals', gl.user) + '</div>';
       return sec('challenge', 'The challenge', h);
     },
     approach: function () {
       if (!P.sections || !P.sections.length) return '';
       var h = '<h3 class="st-h">Designing the solution.</h3><ol class="st-steps">' + P.sections.map(function (s) {
         return '<li class="st-step"><span class="st-step__k">' + s.k + '</span><div><h3>' + s.h + '</h3><div>' + s.b + '</div></div></li>';
-      }).join('') + '</ol>';
+      }).join('') + '</ol>' + val(visuals.approach);
+      var alts = has('options') && P.ideation && P.ideation.alts;
+      if (alts && alts.length) {
+        var picked = alts.some(function (a) { return /Chosen\.$/.test(a.b); });
+        h += Study.options({ title: P.ideation.lead, items: alts.map(function (a, i) {
+          return { h: a.h, b: a.b.replace(/\s*(Rejected|Chosen)\.$/, ''), chosen: picked ? /Chosen\.$/.test(a.b) : i === alts.length - 1 };
+        }) });
+      }
       var hard = point(/hardest|decision|the call/i), text = '', label = 'The hardest call';
       if (hard) text = hard.b;
       else if (P.ideation && P.ideation.tradeoff) { text = P.ideation.tradeoff; label = 'The tradeoff'; }
-      else if (P.validation && P.validation.changes && P.validation.changes.length) {
+      else if (!has('tested') && P.validation && P.validation.changes && P.validation.changes.length) {
         var c = P.validation.changes[0]; text = '<b>' + c.h + '.</b> ' + c.b; label = 'A decision that mattered';
       }
       if (text) h += '<aside class="st-call"><span class="st-call__lbl">' + label + '</span><div>' + text + '</div></aside>';
+      var ch = has('tested') && P.validation && P.validation.changes;
+      if (ch && ch.length) {
+        h += '<div class="st-tested"><h3>' + P.validation.lead + '</h3><div class="st-notes">' + ch.map(function (c) {
+          return '<div class="st-note"><h4>' + c.h + '</h4><p>' + c.b + '</p></div>';
+        }).join('') + '</div></div>';
+      }
       return sec('approach', 'Approach', h);
     },
     screens: function () {
@@ -153,7 +219,12 @@
     },
     impact: function () {
       var m = P.impact && P.impact.metrics;
-      if (!m || !m.length) return '';
+      if (!m || !m.length) {
+        var out = has('outcomes') && P.outcomes, ms = has('measures') && P.goals && P.goals.metrics;
+        if (!out && !ms) return '';
+        return sec('impact', 'Outcome', (out ? '<div class="st-out">' + out.map(function (o) { return '<div><b>' + o.n + '</b><span>' + o.l + '</span></div>'; }).join('') + '</div>' : '') +
+          (ms ? '<div class="st-measures"><h3>How to measure it</h3><ul>' + ms.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' : '') + val(visuals.impact));
+      }
       return wide('impact', 'Impact', 'What changed.', 'Measured', '<div class="st-metrics">' + m.map(function (x) {
         return '<div class="st-metric"><div class="st-metric__nums">' +
           (x.before && x.after ? '<span class="st-metric__before">' + x.before + '</span><span>→</span><span>' + x.after + '</span>' : '<span>' + (x.after || x.value || '') + '</span>') +
