@@ -86,7 +86,30 @@
         S.phone({ src: src('done'), title: 'Bulk OTP: all parcels verified', h: 782 })
       ]));
     },
-    screens: screens
+    screens: screens,
+    story: ['role', 'options', 'tested', 'outcomes', 'measures'],
+    visuals: {
+      challenge: function (P, S) {
+        var each = ['Send', 'Ask', 'Type', 'Deliver'];
+        return S.compare({
+          title: 'One customer, five parcels, one stop',
+          before: { rows: [1, 2, 3, 4, 5].map(function (n) { return { label: 'Parcel ' + n, steps: each }; }),
+            total: '5 codes', note: 'The same person proves the same thing five times.' },
+          after: { rows: [
+            { label: 'Parcels 1 to 5', steps: ['Pick the set'] },
+            { label: 'One OTP', steps: ['Send', 'Ask', 'Type'], key: true },
+            { label: 'Parcels 1 to 5', steps: ['Verified', 'Deliver'] } ],
+            total: '1 code', note: 'Same security, asked for once.' }
+        });
+      },
+      approach: function (P, S) {
+        return S.flow({ title: 'The new flow at the door', steps: [
+          { t: 'Pick', s: 'All parcels by default, fewer if needed' },
+          { t: 'One code', s: 'Covers the picked set', key: true },
+          { t: 'Verified', s: 'Each parcel shows its own status' },
+          { t: 'Hand over', s: 'The rest stay pending for later' } ] });
+      }
+    }
   };
 
   /* ---- live prototype modal ---- */
