@@ -56,7 +56,7 @@ export function scenes() {
   const off = $('#off'), item = (k) => { const d = $(`[data-item="${k}"]`, off); return `<h2 class="stage-t">${html('h3', d)}</h2>${$$('p', d).map((p) => (p.classList.contains('off-links') ? `<p class="stage-links">${p.innerHTML}</p>` : `<p class="stage-p">${p.innerHTML}</p>`)).join('')}`; };
   S.off = [
     { view: 'off', aim: [-2.58, -0.05, 1.3], fov: 62, at: 'left', name: 'Off the clock', html: `<h2 class="stage-t">${html('.h2', off)}</h2>` },
-    { id: 'cars', view: 'off', aim: [-2.58, -0.62, 1.42], fov: 34, at: 'left', name: 'Hot Wheels', html: item('cars') },
+    { id: 'cars', view: 'off', aim: [-2.58, -0.3, 1.0], fov: 25, at: 'left', name: 'Hot Wheels', html: item('cars') },
     { id: 'e30', view: 'e30', aim: [-2.56, -0.05, 2.27], fov: 32, at: 'right', name: 'BMW M3 E30', html: item('e30') },
     { id: 'social', view: 'off', aim: [-2.58, -0.75, 0.86], fov: 36, at: 'left', name: 'Cars on social', html: item('social') },
     { id: 'dog', view: 'dog', aim: [-0.86, 1.1, 0.2], fov: 44, at: 'left', name: 'Good boy', use: 'dog', html: item('dog') },

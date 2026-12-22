@@ -18,7 +18,7 @@
 //  Units are metres in the room's own axes: x right, y into the room, z up.
 // =============================================================================
 import * as THREE from 'three';
-import { createStage, projects } from './stage.js?v=3';
+import { createStage, projects } from './stage.js?v=4';
 import { createPlayer, drawLabel, RECORDS } from './records.js?v=1';
 import { createPaint, OILS, BRUSHES } from './paint.js?v=1';
 import { MOVES } from './assets/room/moves.js?v=1';
@@ -36,7 +36,7 @@ const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.
 const VIEWS = {
   home: { pos: [0.3, -1.45, 1.42], yaw: -6, pitch: -2, lon: 200, lat: 98, gain: 1.28 },
   work: { pos: [-0.33, 0.85, 1.3], yaw: 0, pitch: 4, lon: 104, lat: 72 },
-  off: { pos: [-1.35, -0.05, 1.3], yaw: -90, pitch: 0, lon: 104, lat: 72 },
+  off: { pos: [-1.35, -0.05, 1.3], yaw: -90, pitch: 0, lon: 104, lat: 72, gain: 1.12, tint: [1.08, 1, 0.9] },
   about: { pos: [1.72, 0.7, 1.8], yaw: 0, pitch: 8, lon: 104, lat: 72, gain: 1.15 },
   words: { pos: [1.75, 0.55, 1.15], yaw: 3, pitch: -2, lon: 104, lat: 72, gain: 1.25 },
   toolkit: { pos: [0.85, 0.55, 1.3], yaw: 10, pitch: -16, lon: 104, lat: 72, gain: 1.4 },
@@ -44,7 +44,7 @@ const VIEWS = {
   nift: { pos: [-1.45, 0.3, 1.5], yaw: -38, pitch: -4, lon: 104, lat: 72, gain: 1.2 },
   paint: { pos: [-1.42, 0.72, 1.34], yaw: -32, pitch: -8, lon: 104, lat: 72, gain: 1.1 },
   player: { pos: [-1.06, 1.3, 1.24], yaw: -8, pitch: -26, lon: 104, lat: 72, gain: 1.4 },
-  e30: { pos: [-1.86, -0.12, 2.4], yaw: -90, pitch: -6, lon: 104, lat: 60 },
+  e30: { pos: [-1.86, -0.12, 2.4], yaw: -90, pitch: -6, lon: 104, lat: 60, gain: 1.4, tint: [1.1, 1, 0.88] },
   dog: { pos: [-0.2, -0.05, 0.82], yaw: -28, pitch: -20, lon: 104, lat: 72, gain: 1.4, tint: [1.16, 1, 0.82] },
 };
 /* what each object is called and where it stands (two corners); `beat` opens a scene part-way in, `act` does something on the spot */

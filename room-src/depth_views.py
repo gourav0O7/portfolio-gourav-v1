@@ -7,7 +7,7 @@ from PIL import Image
 blend, out = sys.argv[1:3]; ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else None; H = os.path.dirname(os.path.abspath(__file__)); V = json.load(open(H + '/views.json'))
 bpy.ops.wm.open_mainfile(filepath=blend); s = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
 SCREENS = {128: ((-.33, 2.1282, 1.089), .606, .342), 255: ((1.84, 2.2115, .932), 1.096, .6165)}
-STEP = .45
+STEP = {'words': .25, 'dog': .3}                                                  # degrees between samples; finer where thin leaves and legs stand in front of something
 # one tree for the whole room: asking the scene checks every object for every ray
 co, tri, base = [], [], 0
 for o in s.objects:
@@ -22,7 +22,7 @@ def ray(v, lon, lat):
     y = math.radians(v['yaw']) + lon; return Vector((math.sin(y) * math.cos(lat), math.cos(y) * math.cos(lat), math.sin(lat)))
 for n, v in V.items():
     if ONLY and n not in ONLY: continue
-    o = Vector(v['pos']); W, Hh = round(v['lon'] / STEP), round(v['lat'] / STEP); d = np.zeros((Hh + 1, W + 1))
+    o = Vector(v['pos']); W, Hh = round(v['lon'] / STEP.get(n, .45)), round(v['lat'] / STEP.get(n, .45)); d = np.zeros((Hh + 1, W + 1))
     for j in range(Hh + 1):
         la = math.radians(v.get('pitch', 0) + v['lat'] / 2 - v['lat'] * j / Hh)
         for i in range(W + 1):
