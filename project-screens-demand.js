@@ -10,8 +10,6 @@
   var BASE = 'demand-live/v2/?s=';
   // [screen key, title, one line, height when shown full width]
   var GROUPS = [
-    { title: 'Read the forecast', shots: [
-      ['detail', 'Forecast', 'Demand, how sure it is and what to do next, on one screen.', 1013]] },
     { title: 'Turn it into an order', shots: [
       ['order', 'Review order', 'Quantities come from the forecast. The planner checks, then confirms.', 720],
       ['recs', 'Recommended orders', 'What still needs a look, and what is already ordered.'],
@@ -32,22 +30,57 @@
       ['fail', 'Run failed', 'The reason and the fix, in the toast.'],
       ['failed', 'What happened', 'Which check failed, and a safer method to retry with.']] }
   ];
-  var COUNT = GROUPS.reduce(function (n, g) { return n + g.shots.length; }, 0);
+  var COUNT = GROUPS.reduce(function (n, g) { return n + g.shots.length; }, 1); // plus the annotated forecast
 
   // Full-width frames are drawn at 1280; paired frames at 1040, so their text stays readable.
   function frame(S, key, title, wideH) {
     return S.browser({ src: BASE + key, title: title, url: 'app.omniful.com/demand-forecast', w: wideH ? 1280 : 1040, h: wideH || 720 });
   }
+  function linked(S, s) {
+    return '<a class="df-open" href="' + BASE + s[0] + '" target="_blank" rel="noopener" aria-label="Open ' + s[1] + ' full size">' + frame(S, s[0], s[1], s[3]) + '</a>';
+  }
   function shot(S, s) {
-    return '<div' + (s[3] ? ' class="df-wide"' : '') + '>' + S.figure(
-      '<a class="df-open" href="' + BASE + s[0] + '" target="_blank" rel="noopener" aria-label="Open ' + s[1] + ' full size">' + frame(S, s[0], s[1], s[3]) + '</a>', s[1], s[2]) + '</div>';
+    return '<div' + (s[3] ? ' class="df-wide"' : '') + '>' + S.figure(linked(S, s), s[1], s[2]) + '</div>';
+  }
+  function forecast(S) {
+    return S.annotate({
+      title: 'Reading a forecast',
+      frame: linked(S, ['detail', 'Forecast', '', 1013]),
+      notes: [
+        { x: 76.3, y: 27, t: 'A band, not a range of numbers', s: 'How sure the forecast is, shown on the chart. Exact numbers show on hover.' },
+        { x: 96.5, y: 20.5, t: 'The answer first', s: 'Which way demand is going and how big, before the planner scrolls.' },
+        { x: 96.5, y: 41.5, t: 'Straight to the order', s: 'The order is filled in from this forecast, so nothing is re-typed.' },
+        { x: 65.5, y: 55, t: 'Direction and size in one mark', s: 'The arrow shows which way, the dot grows with the change.' }
+      ]
+    });
   }
 
   window.STUDY_PAGE = {
+    story: ['role', 'findings', 'tested', 'outcomes'],
+    visuals: {
+      challenge: function (P, S) {
+        return S.compare({
+          title: 'From forecast to order',
+          before: { rows: [
+            { label: 'Read', steps: ['Export', 'Decode the numbers'] },
+            { label: 'Order', steps: ['Open the form', 'Re-type the numbers', 'Submit'] }
+          ], total: 'Eleven steps', note: 'to create an order' },
+          after: { rows: [
+            { label: 'Read', steps: ['See the trend and range'] },
+            { label: 'Order', steps: ['Order filled in', 'Check', 'Submit'], key: true }
+          ], total: 'No re-typing', note: 'the forecast is the form' }
+        });
+      },
+      approach: function (P, S) {
+        return S.options({ title: P.ideation.lead, items: P.ideation.alts.map(function (a, i) {
+          return { h: a.h, chosen: i === 2, b: a.b.replace(/ Rejected\.$/, '').replace(/^Chosen, t/, 'T') };
+        }) });
+      }
+    },
     tag: COUNT + ' screens. Click any one to open it and use it.',
     hero: function (P, S) { return S.stage(frame(S, 'detail', 'Forecast', 800)); },
     screens: function (P, S) {
-      return GROUPS.map(function (g) {
+      return '<div class="df-group">' + forecast(S) + '</div>' + GROUPS.map(function (g) {
         return '<div class="df-group"><h3 class="df-group__h">' + g.title + '</h3>' + S.stage('<div class="df-grid">' +
           g.shots.map(function (s) { return shot(S, s); }).join('') + '</div>') + '</div>';
       }).join('');
