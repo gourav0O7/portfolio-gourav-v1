@@ -22,35 +22,9 @@
   if (BARE)   document.documentElement.classList.add('is-bare');
 
   var ROOT = document.getElementById('app');
-  var DEPOT = 'Bisleri Compound, Western Express Highway, Andheri East, Mumbai';
 
   /* ---------------- data ---------------- */
-  function freshStops(){ return [
-    { id:'s1', seq:1, name:'Crystal Plaza', who:'Meera Desai', phone:'+91 98204 11857',
-      addr:'A-702, Crystal Plaza, New Link Rd, Andheri West, Mumbai 400053', q:'Crystal Plaza, New Link Road, Andheri West, Mumbai', ll:'19.1364,72.8296', acc:6,
-      jars:10, floor:'7th floor', lift:'service', tags:['floor'], eta:'9:20 AM', status:'pending' },
-    { id:'s2', seq:2, name:'Sea Breeze CHS', who:'Rohan Mehta', phone:'+91 99301 74562',
-      addr:'302, Sea Breeze CHS, Carter Rd, Bandra West, Mumbai 400050', q:'Carter Road, Bandra West, Mumbai', ll:'19.0585,72.8200', acc:8,
-      jars:6, floor:'3rd floor', lift:'none', tags:['nolift','call'], eta:'10:05 AM', status:'pending',
-      note:'Older building — no lift. 20L jars up 3 floors: call before arriving so someone meets you at the gate.' },
-    { id:'s3', seq:3, name:'Aarti Kulkarni', who:'Aarti Kulkarni', phone:'+91 98675 30219',
-      addr:'Bungalow 14, Kataria Rd, Shivaji Park, Dadar West, Mumbai 400028', q:'Shivaji Park, Dadar West, Mumbai', ll:'19.0281,72.8395', acc:5,
-      jars:4, floor:'Ground', lift:null, tags:['call'], eta:'10:50 AM', status:'pending',
-      note:'Customer is home only until noon — call ahead to confirm.' },
-    { id:'s4', seq:4, name:'Trident Offices', who:'Kamala Mills reception', phone:'+91 22 4090 1180',
-      addr:'Unit 4B, Kamala Mills, Senapati Bapat Marg, Lower Parel, Mumbai 400013', q:'Kamala Mills, Lower Parel, Mumbai', ll:'18.9949,72.8258', acc:9,
-      jars:20, floor:'Dock B', lift:'dock', tags:['dock'], eta:'11:35 AM', status:'pending' },
-    { id:'s5', seq:5, name:'Ashok Towers', who:'Vikram Shah', phone:'+91 98194 22703',
-      addr:'1404, Tower B, Ashok Towers, Dr Babasaheb Ambedkar Rd, Parel, Mumbai 400012', q:'Ashok Towers, Parel, Mumbai', ll:'18.9990,72.8340', acc:7,
-      jars:12, floor:'14th floor', lift:'service', tags:['floor'], eta:'12:20 PM', status:'pending' },
-    { id:'s6', seq:6, name:'Galaxy Apartments', who:'Farhan Qureshi', phone:'+91 99872 60441',
-      addr:'501, Galaxy Apartments, Worli Sea Face, Mumbai 400030', q:'Worli Sea Face, Mumbai', ll:'18.9930,72.8140', acc:6,
-      jars:5, floor:'5th floor', lift:'ok', tags:[], eta:'1:05 PM', status:'pending' },
-    { id:'s7', seq:7, name:'Lakeview CHS', who:'Nisha Iyer', phone:'+91 98332 90116',
-      addr:'B-204, Lakeview CHS, Hiranandani Gardens, Powai, Mumbai 400076', q:'Hiranandani Gardens, Powai, Mumbai', ll:'19.1180,72.9050', acc:8,
-      jars:8, floor:'2nd floor', lift:'none', tags:['nolift'], eta:'2:10 PM', status:'pending',
-      note:'No lift in B wing. Two trips likely — keep the trolley on the kerb side.' }
-  ]; }
+  function freshStops(){ return window.BIS.stops(); }
 
   var REASONS = [
     { id:'nohome',  h:'No one home',        s:'Rang / called, no answer at the address' },
@@ -62,6 +36,7 @@
 
   /* ---------------- state ---------------- */
   var S = {};
+  function markDay(n){ S.stops.slice(0,n).forEach(function(s){ s.status='done'; }); }
   function applySeed(){
     S = { screen:'login', detailId:null, sheet:null, net:'online',
           uid:'MUM-0482', pw:'bisleri', showPw:false, loginErr:null, fieldErr:{}, loggingIn:false,
@@ -71,26 +46,24 @@
     if (SEED === 'start'){ S.screen = 'home'; }
     if (SEED === 'loginerr'){ S.uid = 'MUM-0482'; S.loginErr = 'That ID and password don’t match. Try again, or ask your supervisor to reset it. (Demo password: bisleri)'; }
     if (SEED === 'map'){ S.screen = 'map'; }
-    if (SEED === 'detail'){ S.screen = 'detail'; S.detailId = 's2'; }
-    if (SEED === 'call'){ S.screen = 'detail'; S.detailId = 's2'; S.sheet = 'call'; }
+    if (SEED === 'detail'){ S.screen = 'detail'; S.detailId = 's5'; }
+    if (SEED === 'call'){ S.screen = 'detail'; S.detailId = 's5'; S.sheet = 'call'; }
     if (SEED === 'proof'){ S.screen = 'detail'; S.detailId = 's1'; S.sheet = 'proof'; }
     if (SEED === 'proofshot'){ S.screen = 'detail'; S.detailId = 's1'; S.sheet = 'proof'; S.proofShot = true; }
-    if (SEED === 'success'){ S.screen = 'detail'; S.detailId = 's1'; S.stops[0].status = 'done'; S.success = { kind:'done', msg:'10 jars at Crystal Plaza. Proof photo sent to the planner.' }; }
-    if (SEED === 'queued'){ S.net = 'offline'; S.screen = 'detail'; S.detailId = 's1'; S.stops[0].status = 'queued'; S.success = { kind:'queued', msg:'10 jars at Crystal Plaza — recorded with the proof photo.' }; }
-    if (SEED === 'reason'){ S.screen = 'detail'; S.detailId = 's3'; S.sheet = 'reason'; }
-    if (SEED === 'reasonerr'){ S.screen = 'detail'; S.detailId = 's3'; S.sheet = 'reason'; S.reasonSel = 'other'; S.reasonErr = true; }
-    if (SEED === 'failed'){ S.screen = 'home'; S.stops[2].status = 'fail'; S.stops[2].failWhy = 'No one home'; }
+    if (SEED === 'success'){ S.screen = 'detail'; S.detailId = 's1'; S.stops[0].status = 'done'; S.success = { kind:'done', msg:'8 jars at Crystal Plaza. Proof photo sent to the planner.' }; }
+    if (SEED === 'queued'){ S.net = 'offline'; S.screen = 'detail'; S.detailId = 's1'; S.stops[0].status = 'queued'; S.success = { kind:'queued', msg:'8 jars at Crystal Plaza, recorded with the proof photo.' }; }
+    if (SEED === 'reason'){ S.screen = 'detail'; S.detailId = 's8'; S.sheet = 'reason'; }
+    if (SEED === 'reasonerr'){ S.screen = 'detail'; S.detailId = 's8'; S.sheet = 'reason'; S.reasonSel = 'other'; S.reasonErr = true; }
+    if (SEED === 'failed'){ S.screen = 'home'; markDay(7); S.stops[7].status = 'fail'; S.stops[7].failWhy = 'No one home'; }
     if (SEED === 'offline'){ S.screen = 'home'; S.net = 'offline'; }
     if (SEED === 'offqueue'){ S.screen = 'home'; S.net = 'offline'; S.stops[0].status = 'queued'; }
     if (SEED === 'mid'){
       S.screen = 'home';
-      S.stops[0].status = 'done'; S.stops[1].status = 'done';
-      S.stops[2].status = 'fail'; S.stops[2].failWhy = 'No one home';
-      S.called.s2 = true;
+      markDay(9); S.stops[7].status = 'fail'; S.stops[7].failWhy = 'No one home';
     }
     if (SEED === 'done'){
       S.screen = 'home'; S.celebrated = true;
-      S.stops.forEach(function(st,i){ st.status = i===2 ? 'fail' : 'done'; if(i===2) st.failWhy='Wrong address'; });
+      S.stops.forEach(function(st,i){ st.status = i===7 ? 'fail' : 'done'; if(i===7) st.failWhy='No one home'; });
     }
   }
 
@@ -106,17 +79,6 @@
   }
   function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
   function enc(t){ return encodeURIComponent(t); }
-  var DEPOT_LL = '19.1180,72.8630';
-  // real map centred on coordinates (deterministic — no geocoding ambiguity)
-  function mapEmbed(ll, z){ return 'https://maps.google.com/maps?q=' + enc(ll) + '&z=' + (z||15) + '&hl=en&output=embed'; }
-  // real Google directions embed: depot → every pending stop, in order (draws the route line)
-  function routeEmbed(){
-    var ps = pending();
-    var pts = ps.length ? ps : S.stops;
-    return 'https://maps.google.com/maps?saddr=' + enc(DEPOT_LL) + '&daddr=' +
-      pts.map(function(s){ return enc(s.ll); }).join('+to:') +
-      '&hl=en&output=embed';
-  }
   function maskPhone(p){
     var di = 0, digits = (p.match(/\d/g)||[]).length;
     return p.replace(/\d/g, function(d){ di++; return (di<=4 || di>digits-2) ? d : '•'; });
@@ -159,30 +121,18 @@
       '<span class="t">9:41</span><span class="ic">'+net+I.batt+'</span></div>';
   }
   function netbar(){
-    if (S.net==='offline') return '<div class="netbar">'+I.cloudOff+'You’re offline — deliveries save on the phone and sync later.</div>';
+    if (S.net==='offline') return '<div class="netbar">'+I.cloudOff+'Offline. Deliveries save here and sync later.</div>';
     return '';
   }
 
   /* ---------------- screens ---------------- */
   function loginScreen(){
     var fe = S.fieldErr;
-    return statusbar(true, '#062B27') +
+    return statusbar(false) +
     '<div class="login'+(S.loginErr?' shake':'')+'" data-shake>' +
-      '<div class="login__hero"><div class="bg"></div><div class="grid"></div>' +
-        '<svg class="login__art" viewBox="0 0 340 300" fill="none" aria-hidden="true">' +
-          '<path class="rt" d="M42 250 C 90 250 96 176 150 176 C 210 176 206 108 150 100 C 96 92 92 44 150 44 C 212 44 250 60 296 52" stroke="#1EC8B9" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="7 9" opacity="0.55"/>' +
-          '<g class="pin" transform="translate(42 250)"><circle r="15" fill="#0C564D"/><circle r="6" fill="#7FE8DC"/></g>' +
-          '<g transform="translate(150 176)"><circle r="12" fill="#0C564D"/><circle r="4.5" fill="#5FE0D2"/></g>' +
-          '<g transform="translate(150 44)"><circle r="12" fill="#0C564D"/><circle r="4.5" fill="#5FE0D2"/></g>' +
-          '<g transform="translate(296 52)"><path d="M0 -18 C 10 -6 15 2 15 9 A 15 15 0 1 1 -15 9 C -15 2 -10 -6 0 -18 Z" fill="#12B5A6"/><path d="M-5 8 a 5 5 0 0 0 5 5" stroke="#EAFFFC" stroke-width="2" stroke-linecap="round" opacity="0.7" fill="none"/></g>' +
-        '</svg>' +
-        '<div class="login__top"><div class="login__mark">e</div>' +
-          '<span class="login__tag"><span class="pip"></span>Driver App</span></div>' +
-        '<div class="login__brand"><div class="mk">Edgistify × Bisleri</div>' +
-          '<h1>Run your route.<br/><b>Every stop, one list.</b></h1></div>' +
-      '</div>' +
+      '<div class="login__hero">' + BIS.map({ w:390, h:330, stops:S.stops, fit:S.stops.slice(0,9), route:true, depot:true, pad:[46,60,70,60] }) + '</div>' +
       '<div class="login__card">' +
-        '<div class="login__title">Login to your account<small>Use the driver ID your supervisor gave you.</small></div>' +
+        '<div class="login__mark">e</div><div class="login__title">Run your route.<small>Use the driver ID your supervisor gave you.</small></div>' +
         (S.loginErr ? '<div class="login__err">'+I.warn+'<span>'+esc(S.loginErr)+'</span></div>' : '') +
         '<div class="field'+(fe.uid?' is-error':'')+'" data-f="uid"><label>Driver ID</label>' +
           '<div class="box">'+I.user+'<input id="f-uid" type="text" inputmode="text" autocomplete="off" placeholder="e.g. MUM-0482" value="'+esc(S.uid)+'"/></div>' +
@@ -213,7 +163,7 @@
     var c = counts();
     var next = pending()[0];
     var dayOver = c.resolved === c.total;
-    var list = S.stops.map(function(s){
+    var card = function(s){
       var st = s.status;
       var isNext = next && s.id===next.id;
       var seq = st==='done' ? I.check : (st==='fail' ? I.cross : (st==='queued' ? I.check : s.seq));
@@ -232,7 +182,10 @@
         '<div class="stop__end"><span class="stop__jars"><b>'+s.jars+'</b>jars</span>' +
           (st==='pending' ? '<span class="stop__go">'+I.chev+'</span>' : '') + '</div>' +
         '</div>' + foot + '</div>';
-    }).join('');
+    };
+    var open = pending(), closed = S.stops.filter(function(s){ return s.status!=='pending'; }).reverse();
+    var list = (open.length ? '<div class="listhead"><b>'+(closed.length?'Up next':'Today’s stops')+'</b><span>'+open.length+' stops, planned order</span></div>' + open.map(card).join('') : '') +
+      (closed.length ? '<div class="listhead"><b>Finished</b><span>'+closed.length+' stops</span></div>' + closed.map(card).join('') : '');
 
     var daydone = '';
     if (dayOver){
@@ -243,9 +196,9 @@
         '<div><b>'+S.stops.reduce(function(a,s){return a+(s.status!=='fail'?s.jars:0);},0)+'</b><span>Jars out</span></div></div></div>';
     }
 
-    return statusbar(true, 'var(--teal-800)') +
+    return statusbar(false) +
       '<div class="appbar"><div class="who"><b>Morning route · MUM-04</b>' +
-        '<span>'+I.pin+'Andheri East depot · Tata Ace (AC-3812)</span></div>' +
+        '<span>'+I.pin+'Andheri East depot · Tata 407 (AC-2290)</span></div>' +
         '<button class="av" data-act="logout" title="Log out">RS</button></div>' +
       netbar() +
       '<div class="runbar"><div class="r1"><b><i>'+(c.done+c.queued)+'</i> of '+c.total+' delivered</b><span class="due">Due back 4:30 PM</span></div>' +
@@ -255,11 +208,10 @@
         (c.queued?'<span class="chip"><span class="dot" style="background:var(--amber-400)"></span><b>'+c.queued+'</b>&nbsp;to sync</span>':'') +
         '</div></div>' +
       (dayOver ? '' :
-      '<div class="mapcard"><iframe loading="lazy" src="'+(S.net==='offline' ? 'about:blank' : (next ? routeEmbed() : mapEmbed(DEPOT_LL,12)))+'" title="Route map preview"></iframe>' +
-        '<span class="veh">'+I.truck+esc(next? 'Next: '+next.name : 'Route')+'</span>' +
+      '<div class="mapcard"><div class="mapcard__m">'+BIS.map({ w:358, h:140, stops:S.stops, fit:open.slice(0,4), route:true, depot:!closed.length, next:next&&next.id, pad:[44,130,22,164] })+'</div>' +
+        '<span class="veh">'+I.nav+esc(open.length+' stops · '+BIS.km(S.stops)+' km')+'</span>' +
         '<button class="expand" data-act="map">'+I.expand+'Route map</button></div>') +
       '<div class="scroll">' + daydone +
-        '<div class="listhead"><b>Today’s stops</b><span>Planned order · no 10-stop limit</span></div>' +
         list + '</div>';
   }
 
@@ -269,14 +221,14 @@
       var col = s.status==='done'||s.status==='queued' ? 'var(--green)' : s.status==='fail' ? 'var(--red-soft)' : 'var(--teal)';
       return '<span class="lg"><i style="background:'+col+'"></i>'+s.seq+' · '+esc(s.name)+'</span>';
     }).join('');
-    return statusbar(true, 'var(--teal-800)') +
+    return statusbar(false) +
       '<div class="appbar"><button class="back" data-act="home">'+I.back+'</button>' +
-        '<div class="who"><b>Route map</b><span>'+I.nav+'Live · '+pending().length+' stops left, in order</span></div></div>' +
+        '<div class="who"><b>Route map</b><span>'+pending().length+' stops left · '+BIS.km(S.stops)+' km</span></div></div>' +
       netbar() +
       '<div class="mapfull">' +
         (S.net==='offline'
-          ? '<div style="position:absolute;inset:0;display:grid;place-items:center;background:var(--canvas-2);"><div style="text-align:center;color:var(--ink-3);max-width:220px;"><div style="width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--amber);box-shadow:var(--shadow-card)">'+I.cloudOff+'</div><b style="font-size:14px;color:var(--ink)">Map needs a connection</b><p style="font-size:12px;line-height:1.5;margin:6px 0 0">Your stop list still works offline — run the day from there.</p></div></div>'
-          : '<iframe loading="lazy" src="'+routeEmbed()+'" title="Full route on Google Maps"></iframe>') +
+          ? '<div style="position:absolute;inset:0;display:grid;place-items:center;background:var(--canvas-2);"><div style="text-align:center;color:var(--ink-3);max-width:220px;"><div style="width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--amber);box-shadow:var(--shadow-card)">'+I.cloudOff+'</div><b style="font-size:14px;color:var(--ink)">Map needs a connection</b><p style="font-size:12px;line-height:1.5;margin:6px 0 0">Your stop list still works offline.</p></div></div>'
+          : '<div class="mapfull__m">'+BIS.map({ w:390, h:730, stops:S.stops, route:true, depot:true, next:next&&next.id, pad:[56,34,130,30], label:10 })+'</div>') +
         (next ? '<div class="mapsheet"><div class="grip"></div><div class="row"><div class="seq">'+next.seq+'</div>' +
           '<div class="tx"><b>'+esc(next.name)+'</b><span>ETA '+esc(next.eta)+' · '+next.jars+' jars</span></div>' +
           '<button class="go" data-stop="'+next.id+'">Open stop '+I.chev+'</button></div>' +
@@ -305,7 +257,7 @@
         '<b style="font-size:15px">Marked failed</b>' +
         '<p style="margin:6px 0 0;font-size:12.5px;color:var(--ink-3)">Reason sent to the planner: “'+esc(s.failWhy||'')+'”</p></div>';
 
-    return statusbar(true, 'var(--teal-800)') +
+    return statusbar(false) +
       '<div class="appbar"><button class="back" data-act="home">'+I.back+'</button>' +
         '<div class="who"><b>Stop '+s.seq+' of '+S.stops.length+'</b><span>'+I.clock+'ETA '+esc(s.eta)+'</span></div></div>' +
       netbar() +
@@ -313,7 +265,7 @@
         '<div class="detail__map">' +
           (S.net==='offline'
             ? '<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-4);font-size:12px;">Map offline</div>'
-            : '<iframe loading="lazy" src="'+mapEmbed(s.ll,16)+'" title="Stop location"></iframe>' +
+            : BIS.map({ w:390, h:140, stops:[s], focus:s.ll, pad:[34,0,14,0] }) +
               '<button class="open" data-act="map">'+I.expand+'Route map</button>') +
         '</div>' +
         '<div class="detail__body">' +
@@ -333,7 +285,6 @@
           '</div>' +
           (resolved ? status :
             '<div class="slidewrap">' +
-              ((noLift||callAhead) && !called ? '<div class="dnote" style="margin-bottom:11px">'+I.info+'<span>Tip: call before you unload — this stop is flagged <b>'+(noLift?'no lift':'call ahead')+'</b>.</span></div>' : '') +
               '<div class="slide" id="slide"><div class="slide__fill"></div>' +
                 '<div class="slide__lbl">Slide to deliver '+I.chev+'</div>' +
                 '<div class="slide__knob">'+I.box+'</div></div>' +
@@ -342,6 +293,8 @@
         '</div>' +
       '</div>';
   }
+
+  var PHOTO = '<svg class="ph" viewBox="0 0 346 190" preserveAspectRatio="xMidYMid slice"><rect width="346" height="190" fill="#e9dfd0"/><rect y="142" width="346" height="48" fill="#c9bba6"/><path d="M0 142h346M0 164h346M60 142l-26 48M130 142l-10 48M205 142l10 48M280 142l26 48" stroke="#b5a690" stroke-width="1.500"/><rect x="36" y="-10" width="118" height="152" fill="#7a5237"/><rect x="44" y="-2" width="102" height="144" fill="#94674a"/><rect x="56" y="10" width="78" height="50" rx="2" fill="#835839"/><rect x="56" y="74" width="78" height="56" rx="2" fill="#835839"/><circle cx="138" cy="72" r="4" fill="#e3c06a"/><rect x="172" y="36" width="44" height="24" rx="3" fill="#fff"/><text x="194" y="52" text-anchor="middle" font-family="Poppins,sans-serif" font-size="12" font-weight="600" fill="#4a4036">702</text><rect x="58" y="138" width="80" height="9" rx="2" fill="#6d7a5a"/><g transform="translate(196 108) scale(0.78)"><ellipse cx="0" cy="61" rx="27" ry="5" fill="#5d5346" opacity=".28"/><rect x="-9" y="-66" width="18" height="13" rx="3" fill="#0e6b5c"/><path d="M-8-54h16l3 9c10 3 14 9 14 18v78c0 6-4 9-9 9h-32c-5 0-9-3-9-9v-78c0-9 4-15 14-18z" fill="#8fc7e6"/><path d="M-25-8h50M-25 14h50M-25 36h50" stroke="#6fb0d6" stroke-width="3"/><path d="M-17-24v74" stroke="#d9f0fb" stroke-width="5" stroke-linecap="round" opacity=".8"/><rect x="-25" y="-4" width="50" height="15" fill="#fff" opacity=".92"/><rect x="-13" y="1" width="26" height="4.500" rx="2" fill="#0e6b5c"/></g><g transform="translate(242 112) scale(0.84)"><ellipse cx="0" cy="61" rx="27" ry="5" fill="#5d5346" opacity=".28"/><rect x="-9" y="-66" width="18" height="13" rx="3" fill="#0e6b5c"/><path d="M-8-54h16l3 9c10 3 14 9 14 18v78c0 6-4 9-9 9h-32c-5 0-9-3-9-9v-78c0-9 4-15 14-18z" fill="#8fc7e6"/><path d="M-25-8h50M-25 14h50M-25 36h50" stroke="#6fb0d6" stroke-width="3"/><path d="M-17-24v74" stroke="#d9f0fb" stroke-width="5" stroke-linecap="round" opacity=".8"/><rect x="-25" y="-4" width="50" height="15" fill="#fff" opacity=".92"/><rect x="-13" y="1" width="26" height="4.500" rx="2" fill="#0e6b5c"/></g><g transform="translate(290 108) scale(0.78)"><ellipse cx="0" cy="61" rx="27" ry="5" fill="#5d5346" opacity=".28"/><rect x="-9" y="-66" width="18" height="13" rx="3" fill="#0e6b5c"/><path d="M-8-54h16l3 9c10 3 14 9 14 18v78c0 6-4 9-9 9h-32c-5 0-9-3-9-9v-78c0-9 4-15 14-18z" fill="#8fc7e6"/><path d="M-25-8h50M-25 14h50M-25 36h50" stroke="#6fb0d6" stroke-width="3"/><path d="M-17-24v74" stroke="#d9f0fb" stroke-width="5" stroke-linecap="round" opacity=".8"/><rect x="-25" y="-4" width="50" height="15" fill="#fff" opacity=".92"/><rect x="-13" y="1" width="26" height="4.500" rx="2" fill="#0e6b5c"/></g></svg>';
 
   /* ---------------- sheets ---------------- */
   function sheetHtml(){
@@ -355,25 +308,24 @@
         '<div class="callsheet__st" id="callTimer">Calling…</div>' +
         '<div class="callsheet__num">'+I.phone+esc(maskPhone(s.phone))+'</div>' +
         '<div class="callsheet__q">Did they pick up?</div>' +
-        '<div class="sheet__foot"><button class="btn" data-act="endCall">'+I.check+'Yes — they’ll meet me</button>' +
-        '<button class="btn btn--ghost" data-act="closeSheet">No answer — try later</button></div></div>';
+        '<div class="sheet__foot"><button class="btn" data-act="endCall">'+I.check+'Yes, they’ll meet me</button>' +
+        '<button class="btn btn--ghost" data-act="closeSheet">No answer, try later</button></div></div>';
     }
     if (S.sheet==='proof'){
       return '<div class="scrim"></div><div class="sheet">' +
         '<div class="grip"></div><h3>Proof of delivery</h3>' +
-        '<div class="sub">One photo of the jars at the door — the planner sees it against the stop.</div>' +
+        '<div class="sub">One photo of the jars at the door. The planner sees it against the stop.</div>' +
         '<div class="sheet__scroll">' +
           '<div class="proof__shot'+(S.proofShot?' is-captured':'')+'" data-act="capture">' +
             '<div class="hint">'+I.camera+'<b>Tap to capture</b><span>Camera · simulated</span></div>' +
-            '<div class="proof__img"><div class="ph"></div>' +
-              '<div class="jars"><span class="jar"></span><span class="jar" style="height:58px"></span><span class="jar" style="height:48px"></span></div>' +
+            '<div class="proof__img">' + PHOTO +
               '<div class="stamp">'+esc(s.name)+' · 9:41 AM · GPS locked</div>' +
               '<div class="okbdg">'+I.check+'</div></div>' +
             '<div class="flash" id="flash"></div>' +
           '</div>' +
           '<div class="proof__row">'+I.box+'<span class="tx"><b>'+s.jars+' × 20L jars</b> · '+esc(s.name)+'</span></div>' +
           '<div class="proof__row proof__gps'+(S.proofShot?' is-locked':'')+'">'+I.pin+'<span class="tx">'+(S.proofShot
-              ? '<b>Location captured</b> · '+esc(s.ll)+' · ±'+s.acc+' m'
+              ? '<b>Location captured</b> · '+esc(s.ll)+''
               : '<b>Locating…</b> · GPS will lock with the photo')+'</span>'+(S.proofShot?I.check:'')+'</div>' +
           (S.net==='offline' ? '<div class="dnote">'+I.cloudOff+'<span><b>Offline.</b> The delivery saves on the phone and syncs when you’re back on network.</span></div>' : '') +
         '</div>' +
@@ -387,14 +339,14 @@
           '<span class="rad"><i></i></span><span class="tx"><b>'+r.h+'</b><span>'+r.s+'</span></span></div>' +
           (r.id==='other' && S.reasonSel==='other'
             ? '<div class="reason__other'+(S.reasonErr?' is-error':'')+'"><textarea id="otherTx" placeholder="What happened at the door?">'+esc(S.reasonText)+'</textarea>' +
-              (S.reasonErr?'<div class="err">'+I.warn+'Tell the planner what happened — this is required.</div>':'') + '</div>'
+              (S.reasonErr?'<div class="err">'+I.warn+'Tell the planner what happened. This is required.</div>':'') + '</div>'
             : '');
       }).join('');
       return '<div class="scrim" data-act="closeSheet"></div><div class="sheet">' +
         '<div class="grip"></div><h3>Why can’t this be delivered?</h3>' +
-        '<div class="sub">The reason goes straight to the planner against row '+ (s.seq+11) +' of today’s sheet.</div>' +
+        '<div class="sub">The reason goes straight to the planner against row '+ (s.row) +' of today’s sheet.</div>' +
         '<div class="sheet__scroll">'+list+'</div>' +
-        '<div class="sheet__foot"><button class="btn" data-act="confirmFail" '+(S.reasonSel?'':'disabled')+' style="background:var(--red);box-shadow:0 12px 24px -10px rgba(201,58,50,.5)">Mark stop failed</button>' +
+        '<div class="sheet__foot"><button class="btn" data-act="confirmFail" '+(S.reasonSel?'':'disabled')+' style="background:var(--red)">Mark stop failed</button>' +
         '<button class="btn btn--ghost" data-act="closeSheet">Go back</button></div></div>';
     }
     return '';
@@ -404,8 +356,8 @@
     if (!S.success) return '';
     var s = S.success;
     var conf = '';
-    if (s.kind==='done'){
-      var cols=['#01A699','#FCAF43','#60B359','#2FBFB2','#F2C14E'];
+    if (s.kind==='done' && !STATIC){
+      var cols=['#0e6b5c','#FCAF43','#60B359','#5aa99b','#F2C14E'];
       for (var i=0;i<26;i++){
         conf += '<i style="left:'+(4+Math.random()*92)+'%;background:'+cols[i%5]+';animation-delay:'+(Math.random()*0.35)+'s;animation-duration:'+(1.1+Math.random()*0.8)+'s"></i>';
       }
@@ -415,7 +367,7 @@
       '<div class="seal">'+(s.kind==='queued'?I.cloudOff:I.checkDraw)+'</div>' +
       '<h2>'+(s.kind==='queued'?'Saved on the phone':'Delivered')+'</h2>' +
       '<p>'+esc(s.msg)+'</p>' +
-      (s.kind==='queued'?'<div class="qn"><b>Offline.</b> This delivery syncs to the planner the moment you’re back on network — nothing to redo.</div>':'') +
+      (s.kind==='queued'?'<div class="qn"><b>Offline.</b> This delivery syncs to the planner the moment you’re back on network. Nothing to redo.</div>':'') +
       '<div style="width:100%;margin-top:26px"><button class="btn" data-act="successDone">'+(pending().length? 'Next stop':'Back to route')+'</button></div>' +
     '</div>';
   }
@@ -449,14 +401,14 @@
     var life = opts.undo ? 5000 : 2600;
     if (opts.undo){
       var n = 5;
-      undoTick = setInterval(function(){ n--; var sp=document.getElementById('undoN'); if(sp) sp.textContent = n; if(n<=0) clearInterval(undoTick); },1000);
+      undoTick = setInterval(function(){ if (STATIC) return; n--; var sp=document.getElementById('undoN'); if(sp) sp.textContent = n; if(n<=0) clearInterval(undoTick); },1000);
       var ub = document.getElementById('undoBtn');
       if (ub) ub.addEventListener('click', function(){ clearInterval(undoTick); clearTimeout(undoTimer); opts.undo(); });
       undoTimer = setTimeout(dismiss, life);
     } else {
       toastTimer = setTimeout(dismiss, life);
     }
-    function dismiss(){ el.classList.add('leaving'); setTimeout(function(){ el.remove(); }, 320); }
+    function dismiss(){ if (STATIC) return; el.classList.add('leaving'); setTimeout(function(){ el.remove(); }, 320); }
   }
 
   /* ---------------- actions ---------------- */
@@ -482,7 +434,7 @@
     s.status = offline ? 'queued' : 'done';
     S.sheet = null; S.proofShot = false;
     S.success = offline
-      ? { kind:'queued', msg: s.jars+' jars at '+s.name+' — recorded with the proof photo.' }
+      ? { kind:'queued', msg: s.jars+' jars at '+s.name+', recorded with the proof photo.' }
       : { kind:'done',  msg: s.jars+' jars at '+s.name+'. Proof photo sent to the planner.' };
     render();
   }
@@ -656,4 +608,5 @@
   /* ---------------- boot ---------------- */
   applySeed();
   render();
+  if (STATIC && SEED === 'failed') toast('<b>Aarti Kulkarni</b> marked failed', { red:true, undo:function(){} });
 })();

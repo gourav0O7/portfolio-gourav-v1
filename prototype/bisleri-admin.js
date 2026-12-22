@@ -23,26 +23,29 @@
     'Thane \u2014 Satellite Store': '19.2183,72.9781'
   };
 
-  function freshRows(){ return [
-    { id:'BSL-4471', addr:'A-702, Crystal Plaza, New Link Rd, Andheri West, Mumbai', ll:'19.1364,72.8296', jars:10, status:'ok' },
-    { id:'BSL-4472', addr:'302, Sea Breeze CHS, Carter Rd, Bandra West, Mumbai', ll:'19.0585,72.8200', jars:6, status:'ok' },
-    { id:'BSL-4473', addr:'', ll:'19.0281,72.8395', jars:4, status:'bad', errType:'addr', name:'Aarti Kulkarni' },
-    { id:'BSL-4474', addr:'Unit 4B, Kamala Mills, Senapati Bapat Marg, Lower Parel, Mumbai', ll:'18.9949,72.8258', jars:20, status:'ok' },
-    { id:'BSL-4475', addr:'1404, Tower B, Ashok Towers, Dr B.A. Rd, Parel, Mumbai', ll:'18.9990,72.8340', jars:12, status:'ok' },
-    { id:'BSL-4471', addr:'501, Galaxy Apartments, Worli Sea Face, Mumbai', ll:'18.9930,72.8140', jars:5, status:'dup' },
-    { id:'BSL-4477', addr:'B-204, Lakeview CHS, Hiranandani Gardens, Powai, Mumbai', ll:'19.1180,72.9050', jars:8, status:'ok' }
-  ]; }
+  // the sheet as uploaded: Excel order, with one missing, one wrong and one repeated row
+  function freshRows(){
+    var rows = window.BIS.stops().map(function(s){
+      return { id:s.order, row:s.row, seq:s.seq, name:s.name, addr:s.addr, ll:s.ll, jars:s.jars, status:'ok' };
+    }).sort(function(a,b){ return a.row - b.row; });
+    var miss = rows.filter(function(r){ return r.seq===8; })[0], pin = rows.filter(function(r){ return r.seq===5; })[0], twin = rows[7];
+    miss.addr = ''; miss.status = 'bad'; miss.errType = 'addr';
+    pin.addr = pin.addr.replace('400050','400500'); pin.was = pin.addr; pin.status = 'bad'; pin.errType = 'pin';
+    rows.push({ id:twin.id, row:24, dupOf:twin.row, seq:99, name:twin.name, addr:twin.addr, ll:twin.ll, jars:twin.jars, status:'dup' });
+    return rows;
+  }
+  function planOrder(){ S.rows.sort(function(a,b){ return a.seq - b.seq; }); }
 
   var VEHICLES = [
     { id:'2w', name:'2-Wheeler', sub:'Bike carrier', route:'Tight lanes, quick single drops' },
     { id:'3w', name:'3-Wheeler', sub:'Auto tempo', route:'Dense neighbourhood clusters' },
     { id:'4w', name:'4-Wheeler', sub:'Tata Ace', route:'Balanced mixed-area runs' },
-    { id:'lcv', name:'LCV Truck', sub:'407 / Bolero pickup', route:'Long hauls, bulk stops' }
+    { id:'lcv', name:'LCV Truck', sub:'Tata 407', route:'Long hauls, bulk stops' }
   ];
 
   var DRIVERS = [
-    { id:'MUM-0482', name:'Ramesh Sawant', vehicle:'Tata Ace \u00b7 AC-3812', avail:true,  phone:'+91 98201 44857', email:'ramesh.s@edgistify.com' },
-    { id:'MUM-0511', name:'Deepak Patil', vehicle:'407 LCV \u00b7 AC-2290', avail:true,  phone:'+91 99304 71126', email:'deepak.p@edgistify.com' },
+    { id:'MUM-0482', name:'Ramesh Sawant', vehicle:'Tata 407 \u00b7 AC-2290', avail:true,  phone:'+91 98201 44857', email:'ramesh.s@edgistify.com' },
+    { id:'MUM-0511', name:'Deepak Patil', vehicle:'Tata Ace \u00b7 AC-3812', avail:true,  phone:'+91 99304 71126', email:'deepak.p@edgistify.com' },
     { id:'MUM-0339', name:'Suresh Yadav', vehicle:'3-Wheeler \u00b7 AC-1187', avail:false, phone:'+91 98678 03395', email:'' },
     { id:'MUM-0402', name:'Iqbal Shaikh', vehicle:'Tata Ace \u00b7 AC-4410', avail:true,  phone:'+91 98190 27741', email:'iqbal.s@edgistify.com' }
   ];
@@ -77,10 +80,9 @@
   }
 
   function fixRows(){
-    S.rows = freshRows();
-    S.rows[2].addr = 'Bungalow 14, Kataria Rd, Shivaji Park, Dadar West, Mumbai';
-    S.rows[2].status = 'ok';
-    S.rows = S.rows.filter(function(r){ return r.status !== 'dup'; });
+    S.rows = window.BIS.stops().map(function(s){
+      return { id:s.order, row:s.row, seq:s.seq, name:s.name, addr:s.addr, ll:s.ll, jars:s.jars, status:'ok' };
+    }).sort(function(a,b){ return a.row - b.row; });
   }
   function applySeed(){
     if (!SEED || SEED === 'login'){ return; }
@@ -97,9 +99,8 @@
     if (SEED === 'validate'){ loaded(); S.step = 1; }
     if (SEED === 'fixed'){ S.fileName = 'bisleri_route_09jul.xlsx'; fixRows(); S.step = 1; }
     if (SEED === 'vehicle'){ S.fileName = 'bisleri_route_09jul.xlsx'; fixRows(); S.step = 2; S.driver = 'MUM-0482'; }
-    if (SEED === 'overcap'){ S.fileName = 'bisleri_route_09jul.xlsx'; fixRows(); S.step = 3; S.driver = 'MUM-0482'; S.vehicle = '3w'; }
     if (SEED === 'nodrivers'){ S.fileName = 'bisleri_route_09jul.xlsx'; fixRows(); S.step = 2; DRIVERS.forEach(function(d){ d.avail = false; }); }
-    if (SEED === 'route' || SEED === 'dispatched'){ S.fileName = 'bisleri_route_09jul.xlsx'; fixRows(); S.step = 3; S.vehicle = '4w'; S.driver = 'MUM-0482'; }
+    if (SEED === 'route' || SEED === 'dispatched'){ S.fileName = 'bisleri_route_09jul.xlsx'; fixRows(); S.step = 3; S.vehicle = 'lcv'; S.driver = 'MUM-0482'; planOrder(); }
   }
 
   function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
@@ -150,14 +151,7 @@
     }).join('') + '</div>';
   }
 
-  function mapEmbed(ll, z){ return 'https://maps.google.com/maps?q=' + enc(ll) + '&z=' + (z||14) + '&hl=en&output=embed'; }
   function warehouseLL(){ return WAREHOUSES[S.warehouse] || '19.1180,72.8630'; }
-  function routeEmbed(){
-    var ordered = S.rows.filter(function(r){ return r.status==='ok'; });
-    if (!ordered.length) return mapEmbed(warehouseLL(), 12);
-    return 'https://maps.google.com/maps?saddr=' + enc(warehouseLL()) + '&daddr=' +
-      ordered.map(function(r){ return enc(r.ll); }).join('+to:') + '&hl=en&output=embed';
-  }
 
   /* ---------------- screens ---------------- */
   function uploadScreen(){
@@ -173,58 +167,47 @@
           '<div class="field"><label>Order sheet</label>' +
             '<div class="dropzone'+(hasFile?' is-filled':'')+'" data-act="pick">' +
               '<div class="ic">'+(hasFile?I.check:I.upload)+'</div>' +
-              (hasFile ? '<b>'+esc(S.fileName)+'</b><span>7 rows found \u00b7 click to replace</span>'
-                       : '<b>Drop the .xlsx here, or click to browse</b><span>Demo: loads a sample Bisleri route sheet</span>') +
+              (hasFile ? '<b>'+esc(S.fileName)+'</b><span>23 rows found \u00b7 click to replace</span>'
+                       : '<b>Drop the .xlsx here, or click to browse</b><span>Loads a sample Bisleri sheet</span>') +
               '<input id="fileInput" type="file" accept=".xlsx,.xls,.csv"/>' +
             '</div></div>' +
           '<div class="uplfoot"><button class="btn" id="continueUpload" '+(hasFile?'':'disabled')+'>Continue to validation</button></div>' +
         '</div></div>' +
-        '<div class="mapcard"><div class="mcap"><b>'+esc(S.warehouse)+'</b><span>Dispatch point</span></div>' +
-          '<iframe loading="lazy" src="'+mapEmbed(warehouseLL(),13)+'" title="Warehouse location"></iframe></div>' +
+        '<div class="mapcard"><div class="mcap"><b>'+esc(S.warehouse)+'</b><span>'+(hasFile?'22 addresses found':'Dispatch point')+'</span></div>' +
+          '<div class="mapcard__m">'+BIS.map({ w:488, h:378, stops:S.rows.filter(function(r){return r.status!=='dup';}).map(function(r){ return { ll:r.ll, seq:'', status:'pending' }; }), fit:window.BIS.stops(), depot:true, pin:5 })+'</div></div>' +
       '</div>';
   }
 
   function validateScreen(){
     var bad = badCount(), dup = dupCount(), ok = okRows().length;
-    var blocked = bad>0 || dup>0;
-    var rows = S.rows.map(function(r, i){
-      var rowCls = r.status==='bad' ? 'is-bad' : (r.status==='dup' ? 'is-warn' : '');
+    var flagged = bad + dup, blocked = flagged > 0;
+    var order = S.rows.map(function(r,i){ return i; }).sort(function(a,b){
+      return (S.rows[a].status==='ok') - (S.rows[b].status==='ok') || S.rows[a].row - S.rows[b].row; });
+    var rows = order.map(function(i){
+      var r = S.rows[i], miss = r.errType==='addr';
       var pill = r.status==='ok' ? '<span class="pill pill--ok">'+I.check+'Ready</span>'
-               : r.status==='dup' ? '<span class="pill pill--warn">'+I.warn+'Duplicate</span>'
-               : '<span class="pill pill--bad">'+I.cross+'Missing address</span>';
-      var addrCell = r.status==='bad'
-        ? '<div class="rowaddr"><input class="rowinput is-err" data-fix="'+i+'" placeholder="Type the delivery address\u2026" value=""/>' +
-          '<span class="err">'+I.warn+'Required to include this stop</span></div>'
-        : esc(r.addr);
-      return '<tr class="'+rowCls+'"><td class="rowid">'+esc(r.id)+(r.status==='dup'?' <span style="color:var(--red);font-weight:600">(dup)</span>':'')+'</td>' +
-        '<td>'+addrCell+'</td><td>'+r.jars+'</td><td>'+pill+'</td>' +
-        '<td>'+(r.status==='dup' ? '<button class="btn btn--ghost btn--sm" data-act="dropdup" data-i="'+i+'">Remove row</button>' : '') + '</td></tr>';
+               : r.status==='dup' ? '<span class="pill pill--warn">Repeated</span>'
+               : '<span class="pill pill--bad">'+(miss?'Missing address':'Wrong pincode')+'</span>';
+      var addr = r.status==='bad'
+        ? '<div class="rowaddr"><input class="rowinput is-err" data-fix="'+i+'" placeholder="Type the delivery address" value="'+esc(r.addr)+'"/>' +
+          '<span class="err">'+(miss ? 'The address cell is empty' : '400500 isn’t a Mumbai pincode. Did you mean 400050?')+'</span></div>'
+        : esc(r.addr) + (r.status==='dup' ? '<span class="rownote">Same order as row '+r.dupOf+' <button class="linkbtn" data-act="dropdup" data-i="'+i+'">Remove row</button></span>' : '');
+      return '<tr class="'+(r.status==='ok'?'':'is-flag')+'"><td class="rownum">'+r.row+'</td><td class="rowid">'+esc(r.id)+'</td>' +
+        '<td><b class="rowname">'+esc(r.name)+'</b></td><td>'+addr+'</td><td class="num">'+r.jars+'</td><td>'+pill+'</td></tr>';
     }).join('');
-
-    return '<div class="pagehead">' +
-      '<h1>Validate the sheet</h1><p>'+S.rows.length+' rows from <b>'+esc(S.fileName)+'</b>. Fix flagged rows before continuing \u2014 nothing ships to a driver with a missing address.</p></div>' +
-      '<div class="vsummary">' +
-        '<div class="vstat ok"><div class="l">Ready</div><div class="v">'+ok+'</div></div>' +
-        '<div class="vstat bad"><div class="l">Missing address</div><div class="v">'+bad+'</div></div>' +
-        '<div class="vstat warn"><div class="l">Duplicate order</div><div class="v">'+dup+'</div></div>' +
-        '<div class="vstat"><div class="l">Total jars</div><div class="v">'+totalJars()+'</div></div>' +
-      '</div>' +
-      (dup ? '<div class="dupbanner">'+I.warn+'<span><b>Duplicate order ID BSL-4471</b> appears twice on this sheet \u2014 remove the extra row before continuing so the same jars aren\u2019t counted twice.</span></div>' : '') +
-      (bad ? '<div class="capbanner">'+I.warn+'<span><b>1 row is missing an address.</b> Type it in below \u2014 we can\u2019t route a driver to a stop with no address.</span></div>' : '') +
-      '<div class="card"><div class="card__head"><h3>Stops on this sheet</h3><span class="sub">'+S.rows.length+' rows</span></div>' +
-      '<div style="overflow-x:auto"><table class="table"><thead><tr><th>Order ID</th><th>Address</th><th>Jars</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>' +
-      '<div style="height:80px"></div>' +
+    return '<div class="pagehead pagehead--row"><div>' +
+      '<h1>'+(blocked ? flagged+' rows need fixing' : 'Every row is ready')+'</h1><p>'+esc(S.fileName)+' \u00b7 '+S.rows.length+' rows \u00b7 row numbers match your Excel sheet</p></div>' +
+      '<div class="counts"><span><b class="'+(flagged?'c-bad':'')+'">'+flagged+'</b>To fix</span><span><b class="c-ok">'+ok+'</b>Ready</span><span><b>'+totalJars()+'</b>Jars</span></div></div>' +
+      '<div class="card tablecard"><table class="table"><thead><tr><th>Row</th><th>Order</th><th>Customer</th><th>Address</th><th class="num">Jars</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>' +
       '<div class="footbar">' +
-        '<span class="status">'+(blocked ? I.warn+' Fix the flagged rows to continue' : I.check+' All rows ready')+'</span>' +
+        '<span class="status">'+(blocked ? 'Fix the flagged rows to continue' : ok+' stops ready to plan')+'</span>' +
         '<button class="btn btn--ghost" data-act="backUpload">Back</button>' +
-        '<button class="btn" id="continueValidate" '+(blocked?'disabled':'')+'>Continue to vehicle & driver</button>' +
+        '<button class="btn" id="continueValidate" '+(blocked?'disabled':'')+'>Continue to driver</button>' +
       '</div>';
   }
 
   function vehicleScreen(){
     var jars = totalJars();
-    var veh = S.vehicle ? vehicleById(S.vehicle) : null;
-    var over = veh && jars > veh.cap;
     var drvs = DRIVERS.map(function(d){
       return '<div class="drv'+(S.driver===d.id?' is-sel':'')+(d.avail?'':' is-disabled')+'" data-act="'+(d.avail?'setdrv':'')+'" data-id="'+d.id+'" style="'+(d.avail?'':'opacity:.55;cursor:default;')+'">' +
         '<span class="av">'+initials(d.name)+'</span><span class="tx"><b>'+d.name+'</b><span>'+d.vehicle+' \u00b7 '+d.id+'</span></span>' +
@@ -233,63 +216,49 @@
     var anyAvail = DRIVERS.some(function(d){return d.avail;});
 
     return '<div class="pagehead">' +
-      '<h1>Assign the driver</h1><p>'+okRows().length+' stops \u00b7 <b>'+jars+' jars</b>. Pick who\u2019ll run today\u2019s route \u2014 you\u2019ll choose the vehicle when you plan it.</p></div>' +
+      '<h1>Assign the driver</h1><p>'+okRows().length+' stops \u00b7 <b>'+jars+' jars</b>. Pick who runs today\u2019s route. You choose the vehicle next.</p></div>' +
       '<div class="card"><div class="card__head"><div><h3>Driver</h3><span class="sub">'+(anyAvail?DRIVERS.filter(function(d){return d.avail;}).length+' available now':'none available')+'</span></div>' +
         '<button class="btn btn--ghost btn--sm" data-act="adddrv">'+I.plus+'Add driver</button></div>' +
         '<div class="card__body">' + (anyAvail ? '<div class="drvlist">'+drvs+'</div>' : '<div class="capwarn">'+I.warn+'<span><b>Every driver is on a route right now.</b> Add a new driver, wait for one to finish, or dispatch this to whoever is free next.</span></div>') +
         '</div></div>' +
-      '<div style="height:80px"></div>' +
       '<div class="footbar"><span class="status"></span>' +
         '<button class="btn btn--ghost" data-act="backValidate">Back</button>' +
         '<button class="btn" id="continueVehicle" '+(S.driver?'':'disabled')+'>Continue to route</button></div>';
   }
 
   function routeScreen(){
-    var rows = okRows();
-    var jars = totalJars();
+    var rows = okRows(), jars = totalJars();
     var drv = driverById(S.driver), veh = S.vehicle ? vehicleById(S.vehicle) : null;
+    var stops = rows.map(function(r,i){ return { id:r.id, seq:i+1, ll:r.ll, status:'pending' }; });
+    var km = veh ? window.BIS.km(stops) : 0;
     var vcards = VEHICLES.map(function(v){
       var icon = v.id==='2w'?I.bike : v.id==='3w'?I.auto : v.id==='lcv'?I.lcv : I.truck;
-      return '<button class="vopt'+(S.vehicle===v.id?' is-sel':'')+'" data-act="setveh" data-id="'+v.id+'">' +
-        '<span class="vic">'+icon+'</span><b>'+v.name+'</b><span class="vsub">'+v.sub+'</span>' +
-        '<span class="vcap">'+v.route+'</span></button>';
+      return '<button class="vseg'+(S.vehicle===v.id?' is-sel':'')+'" data-act="setveh" data-id="'+v.id+'" title="'+v.route+'">'+icon+'<b>'+v.name+'</b></button>';
     }).join('');
     var list = rows.map(function(r, i){
-      return '<div class="rstop" draggable="true" data-idx="'+i+'"><span class="drag">'+I.drag+'</span>' +
-        '<span class="seq">'+(i+1)+'</span><span class="tx"><b>'+esc(r.id)+'</b><span>'+esc(r.addr)+'</span></span>' +
-        '<span style="font-size:12px;color:var(--ink-3);font-weight:600">'+r.jars+' jars</span></div>';
+      return '<div class="rstop" draggable="true" data-idx="'+i+'"><span class="seq">'+(veh?i+1:'\u2013')+'</span>' +
+        '<span class="tx"><b>'+esc(r.name)+'</b><span>'+esc(r.addr)+'</span></span>' +
+        '<span class="jr">'+r.jars+' jars</span><span class="drag">'+I.drag+'</span></div>';
     }).join('');
-    return '<div class="pagehead">' +
-      '<h1>Plan the route</h1><p>Pick the vehicle so the stop order is built to suit how it moves, then drag to fine-tune. Dispatch lands straight in '+esc(drv.name)+'\u2019s app.</p></div>' +
-      '<div class="assignbar"><span class="av">'+initials(drv.name)+'</span><span class="tx"><b>'+drv.name+'</b><span>'+(veh?veh.name+' \u00b7 ':'')+rows.length+' stops \u00b7 '+jars+' jars</span></span>' +
-        '<button class="btn btn--ghost btn--sm" data-act="backVehicle">Change driver</button></div>' +
-      '<div class="card" style="margin-bottom:16px"><div class="card__head"><div><h3>Vehicle type</h3><span class="sub">The route is built to suit how this vehicle moves</span></div></div>' +
-        '<div class="card__body"><div class="vgrid">'+vcards+'</div></div></div>' +
-      '<div class="rgrid">' +
-        '<div class="card"><div class="card__head"><h3>Stop order</h3><span class="sub">'+(veh?'Built for '+veh.name+' \u00b7 drag to adjust':'Pick a vehicle first')+'</span></div>' +
-          '<div class="card__body"><div class="rstoplist" id="stoplist">'+list+'</div></div></div>' +
-        '<div class="mapcard"><div class="mcap"><b>Live route</b><span>'+(veh?'Updates as you reorder':'Depot \u2192 stops')+'</span></div>' +
-          '<iframe id="routeFrame" loading="lazy" src="'+routeEmbed()+'" title="Planned route"></iframe></div>' +
+    return '<div class="pagehead pagehead--row"><div><h1>Plan the route</h1>' +
+        '<p>'+(veh ? 'One route for the whole day, built for '+(veh.id==='lcv'?'an ':'a ')+veh.name+'. Drag a stop to change the order.' : 'Pick a vehicle and we\u2019ll order all '+rows.length+' stops to suit it.')+'</p></div>' +
+        '<div class="counts"><span><b>'+rows.length+'</b>Stops</span><span><b>'+jars+'</b>Jars</span><span><b>'+(veh?km:'\u2013')+'</b>km</span></div></div>' +
+      '<div class="plan">' +
+        '<div class="card plan__side">' +
+          '<div class="plan__drv"><span class="av">'+initials(drv.name)+'</span><span class="tx"><b>'+esc(drv.name)+'</b><span>'+esc(drv.vehicle)+'</span></span><button class="linkbtn" data-act="backVehicle">Change</button></div>' +
+          '<div class="plan__veh">'+vcards+'</div>' +
+          '<div class="plan__list" id="stoplist">'+list+'</div>' +
+        '</div>' +
+        '<div class="plan__map">'+BIS.map({ w:578, h:526, stops:veh?stops:stops.map(function(s){ return { ll:s.ll, seq:'', status:'pending' }; }), fit:stops, route:!!veh, depot:true, pin:veh?10:6, line:4.5, label:11, pad:[26,40,26,40] })+'</div>' +
       '</div>' +
-      '<div style="height:80px"></div>' +
-      '<div class="footbar"><span class="status">'+(!veh ? I.truck+' Pick a vehicle to build the route' : '')+'</span>' +
+      '<div class="footbar"><span class="status">'+(veh ? 'Back at the depot by 4:30 PM' : 'Pick a vehicle to build the route')+'</span>' +
         '<button class="btn btn--ghost" data-act="backVehicle">Back</button>' +
-        '<button class="btn" id="dispatchBtn"'+((S.dispatching||!veh)?' disabled':'')+'>'+(S.dispatching?'<span class="spin"></span>Dispatching\u2026':I.send+'Dispatch to driver')+'</button></div>';
+        '<button class="btn" id="dispatchBtn"'+((S.dispatching||!veh)?' disabled':'')+'>'+(S.dispatching?'<span class="spin"></span>Dispatching\u2026':'Dispatch to driver')+'</button></div>';
   }
 
   function loginScreen(){
     return '<div class="adm-login">' +
-        '<div class="adm-login__art"><div class="bg"></div><div class="grid"></div>' +
-          '<div class="adm-login__brand"><div class="mk">e</div><div class="nm">Edgistify<span>Route Planner</span></div></div>' +
-          '<svg class="adm-login__viz" viewBox="0 0 420 300" fill="none" aria-hidden="true">' +
-            '<path d="M40 244 C 120 244 128 150 210 150 C 300 150 300 70 214 70 C 150 70 150 40 214 40 C 300 40 350 56 392 50" stroke="#1EC8B9" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="8 10" opacity="0.6"/>' +
-            '<g transform="translate(40 244)"><circle r="16" fill="#0C564D"/><circle r="6" fill="#7FE8DC"/></g>' +
-            '<g transform="translate(210 150)"><circle r="13" fill="#0C564D"/><circle r="5" fill="#5FE0D2"/></g>' +
-            '<g transform="translate(392 50)"><path d="M0 -20 C 11 -7 17 2 17 10 A 17 17 0 1 1 -17 10 C -17 2 -11 -7 0 -20 Z" fill="#12B5A6"/></g>' +
-          '</svg>' +
-          '<div class="adm-login__tagline"><h2>Plan the morning<br/>in three steps.</h2>' +
-            '<p>Upload the sheet, fix what\u2019s flagged, dispatch a route straight to the driver\u2019s phone.</p></div>' +
-        '</div>' +
+        '<div class="adm-login__art">'+BIS.map({ w:660, h:800, stops:window.BIS.stops(), route:true, depot:true, pad:[90,70,90,70], label:11 })+'</div>' +
         '<div class="adm-login__panel"><div class="adm-login__form">' +
           '<div class="adm-login__eyebrow">Admin Console</div>' +
           '<h1>Sign in to the planner</h1>' +
@@ -570,7 +539,7 @@
     var pick = document.getElementById('fileInput');
     var dz = document.querySelector('[data-act="pick"]');
     if (dz) dz.addEventListener('click', function(){
-      S.fileName = 'bisleri_route_09jul.xlsx'; S.rows = freshRows(); render(); toast('Sheet loaded \u2014 7 rows found');
+      S.fileName = 'bisleri_route_09jul.xlsx'; S.rows = freshRows(); render(); toast('Sheet loaded \u2014 23 rows found');
     });
     var whSel = document.getElementById('whSel');
     if (whSel) whSel.addEventListener('change', function(){ S.warehouse = whSel.value; render(); });
@@ -584,7 +553,7 @@
       inp.addEventListener('input', function(){ S.rows[+inp.getAttribute('data-fix')].addr = inp.value; });
       inp.addEventListener('blur', function(){
         var idx = +inp.getAttribute('data-fix');
-        if (inp.value.trim().length > 4){ S.rows[idx].status='ok'; S.rows[idx].addr = inp.value.trim(); render(); }
+        if (inp.value.trim().length > 4 && inp.value.trim() !== S.rows[idx].was){ S.rows[idx].status='ok'; S.rows[idx].addr = inp.value.trim(); render(); }
       });
       inp.addEventListener('keydown', function(e){ if (e.key==='Enter') inp.blur(); });
     });
@@ -593,7 +562,7 @@
     });
 
     document.querySelectorAll('[data-act="setveh"]').forEach(function(b){
-      b.addEventListener('click', function(){ S.vehicle = b.getAttribute('data-id'); render(); });
+      b.addEventListener('click', function(){ S.vehicle = b.getAttribute('data-id'); planOrder(); render(); });
     });
     var addD = document.querySelector('[data-act="adddrv"]'); if (addD) addD.addEventListener('click', openDriverForm);
     document.querySelectorAll('[data-act="setdrv"]').forEach(function(b){

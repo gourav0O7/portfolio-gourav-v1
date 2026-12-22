@@ -458,3 +458,91 @@ html.is-bare .device::before{ display:none; }
 html.is-bare .caption{ display:none; }
 html.is-bare .slide__lbl svg, html.is-bare .callsheet__ava .ring{ animation:none; }
 
+
+/* ============================================================
+   CLEAN PASS — white surfaces, Edgistify teal, hairlines
+   instead of glows. Colour is kept for status only.
+   ============================================================ */
+:root{
+  --teal:#0E6B5C; --teal-700:#0E6B5C; --teal-800:#0B574B; --teal-50:#E9F3F1; --teal-100:#D3E7E3; --teal-ring:rgba(14,107,92,.14);
+  --ink:#16211F; --ink-2:#44524F; --ink-3:#5F6E6B; --ink-4:#7F8D8A;
+  --canvas:#F5F7F7; --canvas-2:#ECEFEF; --line:#E1E6E5; --line-2:#EDF0F0;
+  --shadow-card:none; --radius-card:14px;
+}
+.screen{ background:var(--canvas); }
+.statusbar{ background:#fff; height:48px; }
+.appbar{ background:#fff; color:var(--ink); border-bottom:1px solid var(--line); padding:8px 18px 12px; }
+.appbar::after{ display:none; }
+.appbar .who b{ font-size:17px; }
+.appbar .who span{ color:var(--ink-3); font-size:12.5px; }
+.appbar .back{ color:var(--ink); }
+.appbar .back:active{ background:var(--canvas); }
+.appbar .av{ background:var(--teal-50); color:var(--teal); box-shadow:none; }
+.netbar{ background:var(--amber-50); color:#7a4a08; font-size:13px; }
+.runbar .r1 b{ font-size:16px; }
+.runbar .r1 .due, .runbar .r2{ font-size:12.5px; }
+.runbar .track .ok{ background:var(--teal); }
+.btn{ box-shadow:none; border-radius:12px; }
+.btn:active{ box-shadow:none; }
+
+.login{ background:#fff; }
+.login__hero{ height:auto; flex:1; min-height:0; padding:0; display:block; }
+.login__card{ flex:none; margin-top:-26px; padding:28px 24px 34px; gap:16px; box-shadow:0 -1px 0 var(--line); }
+.login__mark{ box-shadow:none; }
+.login__title{ font-size:24px; }
+.login__title small{ font-size:14px; }
+.login__foot{ display:none; }
+
+.mapcard{ box-shadow:none; }
+.mapcard__m{ height:140px; }
+.mapcard .veh{ box-shadow:0 1px 4px rgba(16,33,31,.16); font-size:12px; color:var(--ink); }
+.mapcard .expand, .detail__map .open{ background:#fff; color:var(--teal); box-shadow:0 1px 4px rgba(16,33,31,.2); backdrop-filter:none; }
+.detail__map .open{ bottom:28px; }
+.mapfull__m{ position:absolute; inset:0; }
+.mapsheet{ box-shadow:0 -1px 0 var(--line), 0 -12px 30px -18px rgba(16,33,31,.3); }
+.mapsheet .tx b{ font-size:16px; } .mapsheet .tx span{ font-size:13px; }
+.maplegend{ display:none; }
+
+.scroll{ gap:10px; }
+.listhead{ padding-top:4px; }
+.listhead b{ font-size:14px; color:var(--ink); } .listhead span{ font-size:12.5px; color:var(--ink-3); }
+.stop{ border:1px solid var(--line); }
+.stop.is-next{ border:1.5px solid var(--teal); box-shadow:none; }
+.stop__next{ background:var(--teal-50); color:var(--teal); font-size:12.5px; padding:8px 14px; }
+.stop__next span:first-child{ text-transform:none; letter-spacing:0; font-size:12.5px; }
+.stop__name{ font-size:15.5px; }
+.stop__addr{ font-size:13px; color:var(--ink-3); } .stop__addr svg{ display:none; }
+.stop.is-done{ opacity:1; background:#fff; }
+.stop.is-done .stop__name{ color:var(--ink-2); }
+.stop__jars{ background:none!important; padding:0; font-size:12.5px; }
+.stop__foot{ font-size:12.5px; }
+.tag{ height:24px; font-size:12px; border-radius:6px; }
+.dcard{ border:1px solid var(--line); }
+.dcard h2{ font-size:20px; } .dcard .addr{ font-size:14px; } .dcard .addr svg{ display:none; }
+.dcard__tags .tag{ height:28px; font-size:13px; }
+.dcard .meta .m b{ font-size:15.5px; }
+.dcard .meta .m span{ font-size:12px; letter-spacing:0; text-transform:none; color:var(--ink-3); }
+.dnote{ font-size:13.5px; } .dcontact .tx b{ font-size:15px; } .dcontact .tx span{ font-size:12.5px; }
+.slide{ background:var(--teal); border-radius:14px; } .slide__fill{ background:var(--teal-800); }
+.slide__lbl{ color:#fff; font-size:15px; } .slide__knob{ border-radius:10px; box-shadow:none; }
+.sheet h3{ font-size:19px; } .sheet .sub{ font-size:13.5px; }
+.reason .tx b{ font-size:14.5px; } .reason .tx span{ font-size:12.5px; }
+.reason{ padding:12px 14px; }
+.proof__shot{ background:var(--canvas); border-color:var(--ink-4); }
+.proof__shot .hint, .proof__shot .hint b{ color:var(--ink-2); }
+.proof__shot.is-captured{ border:0; }
+.proof__img .ph{ width:100%; height:100%; background:none; }
+.proof__img .stamp{ left:10px; bottom:10px; font-family:var(--font); font-size:11.5px; letter-spacing:0; color:#fff; background:rgba(16,33,31,.74); border-radius:6px; padding:4px 8px; }
+.proof__row .tx{ font-size:13.5px; }
+.callsheet__nm{ font-size:19px; } .callsheet__st, .callsheet__num{ font-size:14px; } .callsheet__q{ font-size:15px; }
+.daydone{ border:1px solid var(--line); }
+.daydone .seal, .successwrap .seal, .successwrap.amber .seal{ box-shadow:none; }
+.daydone h2{ font-size:21px; } .daydone p{ font-size:14px; }
+.daydone .nums span{ font-size:12.5px; letter-spacing:0; text-transform:none; color:var(--ink-3); font-weight:500; }
+.successwrap{ background:#fff; } .successwrap h2{ font-size:24px; } .successwrap p{ font-size:15px; }
+.successwrap .qn{ font-size:13.5px; }
+html.is-static *{ animation:none!important; transition:none!important; }
+html.is-static .successwrap .seal .path{ stroke-dashoffset:0; }
+.statusbar{ background:#fff!important; }
+.detail__map{ height:140px; }
+.detail__map .open{ bottom:24px; }
