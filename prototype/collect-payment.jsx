@@ -230,6 +230,7 @@
     success:      { ...SPLIT, screen: 'success' },
   };
   const S = SEEDS[Q.get('seed')] || {};
+  const PROOF = Q.get('proof') !== '0'; // the seller's setting: &proof=0 turns the proof step off
 
   function App() {
     const [screen, setScreen] = useState(S.screen || 'collect'); // collect | review | success
@@ -282,7 +283,7 @@
       if (overpaid) return setToast('Exceeds the due amount');
       if (remaining > 0) return setToast(fmt(remaining) + ' ' + CUR + ' still due');
       if (otherN > 0 && !method) { setReqMethod(true); return; }
-      const needCash = cashN > 0 && !cashProofs.length, needOther = otherN > 0 && !otherProofs.length;
+      const needCash = PROOF && cashN > 0 && !cashProofs.length, needOther = PROOF && otherN > 0 && !otherProofs.length;
       setReqCash(needCash); setReqOther(needOther);
       if (!needCash && !needOther) setScreen('review');
     };
@@ -332,13 +333,13 @@
             <header>
               <span className="om-radiocard__ic"><Icon n="cash" /></span>
               <span className="om-radiocard__tx"><b>Cash</b><span>Handed over at the door</span></span>
-              {cashN > 0 && !overpaid && cashProofs.length > 0 && <Ready />}
+              {cashN > 0 && !overpaid && (!PROOF || cashProofs.length > 0) && <Ready />}
               {total === 0 && useRest('cash')}
             </header>
             <Amount label="Cash amount" value={cash} onChange={(v) => type('cash', v)} error={overpaid} focus={S.focus && driver === 'cash'} />
             {driver === 'other' && cashN > 0 && <Assist>Balance filled in for you</Assist>}
             {overpaid && <Assist error>Exceeds due by {fmt(total - DUE)} {CUR}</Assist>}
-            {cashN > 0 && !overpaid && (
+            {PROOF && cashN > 0 && !overpaid && (
               <Proofs items={cashProofs} required={reqCash} onAdd={() => setOverlay('cam-cash')}
                       onRemove={(i) => setCashProofs(cashProofs.filter((_, x) => x !== i))} />
             )}
@@ -351,17 +352,17 @@
                 <b>Other method <button type="button" className="cp-info" onClick={() => setOverlay('sheet-other')} aria-label="What counts as another method?"><Icon n="info" s={16} /></button></b>
                 <span>Card, bank or online</span>
               </span>
-              {otherN > 0 && !onlineExceeds && method && otherProofs.length > 0 && <Ready />}
+              {otherN > 0 && !onlineExceeds && method && (!PROOF || otherProofs.length > 0) && <Ready />}
               {total === 0 && useRest('other')}
             </header>
             <div className="cp-split">
-              <MethodSelect value={method} error={reqMethod} startOpen={S.menu} onChange={(v) => { setMethod(v); setReqMethod(false); }} />
               <Amount label="Other method amount" value={other} onChange={(v) => type('other', v)} error={onlineExceeds} />
+              <MethodSelect value={method} error={reqMethod} startOpen={S.menu} onChange={(v) => { setMethod(v); setReqMethod(false); }} />
             </div>
             {reqMethod && <Assist error>Select how it was received</Assist>}
             {!reqMethod && driver === 'cash' && otherN > 0 && <Assist>Balance filled in for you</Assist>}
             {onlineExceeds && <Assist error>Online can’t exceed the due</Assist>}
-            {otherN > 0 && !onlineExceeds && method && (
+            {PROOF && otherN > 0 && !onlineExceeds && method && (
               <Proofs items={otherProofs} required={reqOther} onAdd={() => setOverlay('cam-other')}
                       onRemove={(i) => setOtherProofs(otherProofs.filter((_, x) => x !== i))} />
             )}
@@ -373,7 +374,7 @@
           </div>
         </div>
         <footer className="cp-foot">
-          <button type="button" className={'om-btn om-btn--full' + (total <= 0 ? ' is-disabled' : '')} onClick={next}>Next</button>
+          <button type="button" className="om-btn om-btn--full" disabled={total <= 0 || reqCash || reqOther} onClick={next}>Next</button>
         </footer>
       </React.Fragment>
     );
@@ -382,10 +383,10 @@
       <div className="cp-row">
         <header>
           <span className="om-radiocard__ic"><Icon n={icon} /></span>
-          <span className="om-radiocard__tx"><b>{name}</b><span>{items.length} photo{items.length !== 1 ? 's' : ''} attached</span></span>
+          <span className="om-radiocard__tx"><b>{name}</b><span>{PROOF ? items.length + (items.length === 1 ? ' photo' : ' photos') + ' attached' : 'No proof needed'}</span></span>
           <b>{fmt(amount)}</b>
         </header>
-        <div className="cp-proofs">{items.map((p, i) => <div className="cp-proof" key={p.id}><Shot kind={p.kind} i={i} /></div>)}</div>
+        {items.length > 0 && <div className="cp-proofs">{items.map((p, i) => <div className="cp-proof" key={p.id}><Shot kind={p.kind} i={i} /></div>)}</div>}
       </div>
     );
 
