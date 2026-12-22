@@ -37,6 +37,8 @@
   ];
 
   var css = [
+    /* four pain points: two by two, no orphan */
+    '@media (min-width: 561px) { .st-pains { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
     '.pay-flow + .pay-flow { margin-top: clamp(48px, 6vw, 72px); }',
     '.pay-flow__head { margin-bottom: 20px; }',
     '.pay-flow__head h3 { font-size: 20px; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; }',
