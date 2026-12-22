@@ -1,8 +1,8 @@
 /* ============================================================
    PROJECT SCREENS, App Builder, Shopify-aligned (Omniful)
-   Seven coded Polaris-style screens (app-builder-live/*) shown in
+   The seven original coded screens (app-builder-live/*) shown in
    the shared browser frame. Click one to use it at full size.
-   Theme also appears in the hero (see project-app-builder-shopify.html).
+   Integrations also appears in the hero (see project-app-builder-shopify.html).
    Sets window.STUDY_PAGE.screens and .tag.
    ============================================================ */
 (function () {
@@ -45,13 +45,13 @@
   }
 
   var page = window.STUDY_PAGE = window.STUDY_PAGE || {};
-  page.tag = '7 live screens. Click any screen to use it.';
+  page.tag = '7 live screens. Click any screen to open it.';
   page.screens = function (P, S) {
     return '<style>' + css + '</style>' + '<div class="p-screens"><div class="p-screens__group"><div class="ab">' + card(S, 'pages') +
       '<div class="ab-two">' + ['theme', 'brand', 'set', 'apps', 'push', 'link'].map(function (k) { return card(S, k); }).join('') + '</div></div></div></div>';
   };
 
-  // Story sections drawn from projects-data.js, plus two visuals built from the real screens.
+  // Story sections drawn from projects-data.js, plus one original screen with callouts.
   // Any frame inside the gate needs p-screens__group so case-gate.js can seal it.
   function sealed(frame) { return '<div class="p-screens__group" style="padding:0;background:none;border-radius:12px">' + frame + '</div>'; }
   page.story = ['findings', 'goals', 'tested', 'outcomes', 'measures'];
@@ -61,22 +61,32 @@
         title: 'One screen, read through the principles',
         frame: sealed(S.browser({ src: BASE + '04-settings.html', title: 'Settings', url: 'admin.shopify.com' })),
         notes: [
-          { x: 18.75, y: 58, t: P.principles[0].h, s: 'The Shopify admin menu and top bar stay in place.' },
-          { x: 62, y: 29.2, t: P.principles[3].h, s: 'Related settings sit together in one titled card.' },
-          { x: 69.6, y: 52.8, t: P.principles[2].h, s: 'Every on/off setting uses the same row and switch.' }
+          { x: 18.75, y: 55, t: P.principles[0].h, s: 'The Shopify admin menu and top bar stay in place.' },
+          { x: 60, y: 31.5, t: P.principles[3].h, s: 'Related settings sit together in one titled card.' },
+          { x: 96, y: 59.8, t: P.principles[2].h, s: 'Every on/off setting uses the same row and switch.' }
         ]
       });
     }
   };
   page.blocks = [{
     after: 'approach', id: 'system', label: 'System', title: 'One set of parts.',
-    html: function (P, S) {
-      return '<p class="st-prose" style="margin:-12px 0 32px">' + P.designSystem.lead + '</p><div class="p-screens__group">' +
-        S.browser({ src: BASE + '08-components.html', title: 'Component sheet', url: 'Components', h: 624 }) + '</div>';
+    html: function (P) {
+      return '<p class="st-prose" style="margin:-12px 0 32px">' + P.designSystem.lead + '</p><div class="st-measures"><ul>' +
+        P.designSystem.items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
     }
   }];
 
   // p-screens__group is what case-gate.js seals while the case is locked.
+  // Some product photos these screens point to are not in the repo. Hide the
+  // browser's broken-image mark and leave the screen's own empty box.
+  function hideMissing(e) {
+    var f = e.target, d;
+    if (!f || f.tagName !== 'IFRAME' || f.src.indexOf(BASE) < 0) return;
+    try { d = f.contentDocument; } catch (x) { return; }
+    if (d) [].forEach.call(d.images, function (m) { if (m.complete && !m.naturalWidth) m.style.visibility = 'hidden'; });
+  }
+  document.addEventListener('load', hideMissing, true);
+
   // Wide windows open the screen in a dialog; small ones follow the link.
   var lb;
   document.addEventListener('click', function (e) {
