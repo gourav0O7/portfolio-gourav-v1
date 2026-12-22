@@ -237,6 +237,22 @@
     };
   } };
 
+  /* ---- component sheet: the same parts, laid out without the admin frame ---- */
+  function partsSheet() {
+    function c(t, h, w) { return '<section class="card" style="grid-column:span ' + (w || 1) + '"><h2>' + t + '</h2>' + h + '</section>'; }
+    return '<div class="kit">' +
+      c('Buttons', '<div class="kit__r"><button class="btn btn--p">Save</button><button class="btn">Preview</button><button class="btn" disabled>Save</button></div>') +
+      c('Status', '<div class="kit__r"><span class="tag tag--ok">Active</span><span class="tag tag--warn">Premium</span><span class="tag">Scheduled</span></div>') +
+      c('Tabs', '<div class="kit__r">' + tabs(['Sent', 'Scheduled', 'Automated']) + '</div>') +
+      c('Form fields', '<label class="field"><span>App display name</span><input class="in" value="Stellar"></label><label class="field"><span>Links to</span><div class="in">Seating collection<span style="margin:0 0 0 auto">' + ic('down', 16) + '</span></div></label>') +
+      c('Setting row', [['App status', 1], ['Guest checkout', 1], ['Maintenance mode', 0]].map(function (r) { return '<div class="row"><div class="b">' + r[0] + '</div>' + sw(r[1], r[0]) + '</div>'; }).join('')) +
+      c('Section blocks', '<div class="els" style="margin:14px 0 0">' + [['Banner', 'image'], ['Grid', 'grid'], ['Strip', 'strip'], ['Carousel', 'carousel'], ['Products', 'tag'], ['Countdown', 'clock']].map(function (e) { return '<button>' + ic(e[1]) + e[0] + '</button>'; }).join('') + '</div>') +
+      c('List row', [0, 1].map(function (i) { var x = PRODUCTS[i]; return '<div class="row"><div class="pd">' + art(x[0]) + '<div><div class="b">' + x[1] + '</div><div class="sub">₹' + x[3] + '</div></div></div><button class="btn">' + ic('copy', 16) + 'Copy</button></div>'; }).join('')) +
+      c('Navigation', '<div class="nav nav--kit"><span>' + ic('phone') + 'Omniful App Builder</span><a class="kid">Pages</a><a class="kid on">Branding</a><a class="kid">Themes</a></div>') +
+      c('Empty state', '<div class="empty" style="padding:28px 8px 12px">' + 'Alerts for wishlisted items will appear here.</div>') + '</div>';
+  }
+  if (document.body.dataset.screen === 'parts') { document.body.innerHTML = partsSheet(); return; }
+
   /* ---- Shopify admin frame ---- */
   var s = S[document.body.dataset.screen];
   function link(i, t, b) { return '<span>' + ic(i) + t + (b ? '<em>' + b + '</em>' : '') + '</span>'; }

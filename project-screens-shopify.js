@@ -51,6 +51,31 @@
       '<div class="ab-two">' + ['theme', 'brand', 'set', 'apps', 'push', 'link'].map(function (k) { return card(S, k); }).join('') + '</div></div></div></div>';
   };
 
+  // Story sections drawn from projects-data.js, plus two visuals built from the real screens.
+  // Any frame inside the gate needs p-screens__group so case-gate.js can seal it.
+  function sealed(frame) { return '<div class="p-screens__group" style="padding:0;background:none;border-radius:12px">' + frame + '</div>'; }
+  page.story = ['findings', 'goals', 'tested', 'outcomes', 'measures'];
+  page.visuals = {
+    approach: function (P, S) {
+      return S.annotate({
+        title: 'One screen, read through the principles',
+        frame: sealed(S.browser({ src: BASE + '04-settings.html', title: 'Settings', url: 'admin.shopify.com' })),
+        notes: [
+          { x: 18.75, y: 58, t: P.principles[0].h, s: 'The Shopify admin menu and top bar stay in place.' },
+          { x: 48, y: 29, t: P.principles[3].h, s: 'Related settings sit together in one titled card.' },
+          { x: 62, y: 44, t: P.principles[2].h, s: 'Every on/off setting uses the same row and switch.' }
+        ]
+      });
+    }
+  };
+  page.blocks = [{
+    after: 'approach', id: 'system', label: 'System', title: 'One set of parts.',
+    html: function (P, S) {
+      return '<p class="st-prose" style="margin:-12px 0 32px">' + P.designSystem.lead + '</p><div class="p-screens__group">' +
+        S.browser({ src: BASE + '08-components.html', title: 'Component sheet', url: 'Components', h: 624 }) + '</div>';
+    }
+  }];
+
   // p-screens__group is what case-gate.js seals while the case is locked.
   // Wide windows open the screen in a dialog; small ones follow the link.
   var lb;
