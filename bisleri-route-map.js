@@ -1,8 +1,7 @@
 /* ============================================================
-   BISLERI — shared day data + route map
-   One delivery day (22 stops) used by both prototypes, and a
-   drawn Mumbai map so every screen shows the same real route
-   with no third-party embed. window.BIS = { stops, map, DEPOT }
+   BISLERI — route map for the case study's before/after visual.
+   A drawn Mumbai with a 22-stop example day. Not used by the
+   prototypes. window.BIS = { stops, map, km, DEPOT }
    ============================================================ */
 (function () {
   'use strict';

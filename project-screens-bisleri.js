@@ -15,7 +15,8 @@
     '.bz-group > p { margin:6px 0 24px; color:var(--text-dim); max-width:68ch; }',
     '.bz-stack { display:grid; gap:clamp(28px,4vw,48px); }',
     '.bz-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(20px,3vw,32px); }',
-    '.bz-phones { display:grid; grid-template-columns:repeat(3,minmax(0,272px)); justify-content:space-evenly; gap:clamp(32px,4vw,56px) 24px; }',
+    '.bz-phones { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(32px,4vw,56px) clamp(24px,5vw,72px); }',
+    '.bz-phones > .bz-open { width:272px; max-width:100%; } .bz-phones--4 { max-width:680px; margin:0 auto; }',
     '.bz-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,248px); gap:clamp(20px,3vw,36px); align-items:center; }',
     '.bz-open { cursor:pointer; border-radius:14px; min-width:0; }',
     '.bz-open iframe { pointer-events:none; }',
@@ -25,20 +26,9 @@
     '.bz-try { display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap; border:1px solid var(--line); border-radius:16px; padding:28px 32px; }',
     '.bz-try b { display:block; font-size:18px; font-weight:600; } .bz-try p { color:var(--text-dim); font-size:15px; max-width:56ch; }',
     '.bz-try__b { display:flex; gap:10px; flex-wrap:wrap; }',
-    '@media (max-width:900px) { .bz-phones { grid-template-columns:repeat(2,minmax(0,272px)); } }',
     '@media (max-width:760px) { .bz-pair, .bz-hero { grid-template-columns:minmax(0,1fr); } .bz-hero > :last-child { width:min(248px,100%); margin:0 auto; } }',
-    '@media (max-width:560px) { .bz-phones { grid-template-columns:minmax(0,272px); justify-content:center; } }',
     '.bz-map { height:360px; border-radius:10px; overflow:hidden; margin-bottom:12px; }',
-    '.bz-pilot { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,3vw,40px); }',
-    '.bz-pilot h3 { font-size:18px; font-weight:600; line-height:1.45; } .bz-pilot h3 + p { margin-top:6px; color:var(--text-dim); font-size:15px; }',
-    '.bz-ba { background:var(--bg-2); border-radius:16px; padding:24px; display:grid; gap:20px; margin-bottom:20px; }',
-    '.bz-ba small { display:block; font-size:13px; font-weight:600; color:var(--text-faint); margin-bottom:8px; } .bz-ba div:last-child > small { color:var(--accent); }',
-    '.bz-ui { background:#fff; border:1px solid var(--line-2); border-radius:10px; padding:14px 16px; min-height:112px; font-family:Poppins,sans-serif; font-size:14px; line-height:1.5; color:#16211f; }',
-    '.bz-ui:not(.bz-ui--row) { display:grid; align-content:center; justify-items:start; }',
-    '.bz-ui b { display:block; font-weight:600; font-size:15px; } .bz-ui p { color:#5f6e6b; }',
-    '.bz-ui em { font-style:normal; color:#c93a32; } .bz-ui .t { display:inline-block; background:#fbedec; color:#c93a32; font-weight:600; font-size:12.5px; border-radius:6px; padding:2px 9px; margin-bottom:6px; }',
-    '.bz-ui--row { display:grid; align-content:center; grid-template-columns:52px minmax(0,1fr); align-items:center; } .bz-ui--row > strong { font-size:20px; font-weight:600; color:#c93a32; line-height:1.2; } .bz-ui--row > strong span { display:block; font-size:12.5px; font-weight:500; color:#5f6e6b; }',
-    '@media (max-width:760px) { .bz-pilot { grid-template-columns:minmax(0,1fr); } .bz-map { height:320px; } }',
+    '@media (max-width:760px) { .bz-map { height:320px; } }',
     '.bz-modal { position:fixed; inset:0; z-index:100050; display:none; place-items:center; padding:16px; background:rgba(16,18,23,.5); }',
     '.bz-modal.is-open { display:grid; }',
     '.bz-modal__p { display:flex; flex-direction:column; background:#fff; border-radius:16px; overflow:hidden; width:min(1280px,96vw); height:min(860px,94vh); height:min(860px,94dvh); }',
@@ -51,12 +41,12 @@
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  var S;
+  var S, URL = 'edgistify.com/bisleri/planner';
   function open(kind, seed, label, inner) {
     return '<div class="bz-open" role="button" tabindex="0" data-bz="' + kind + '" data-seed="' + seed + '" aria-label="Open ' + label + ' in the prototype">' + inner + '</div>';
   }
   function web(seed, title, sub) {
-    return open('admin', seed, title, S.figure(S.browser({ src: SRC.admin + '?static=1&seed=' + seed, title: 'Planner: ' + title, url: 'planner.edgistify.com/bisleri' }), title, sub));
+    return open('admin', seed, title, S.figure(S.browser({ src: SRC.admin + '?static=1&seed=' + seed, title: 'Planner: ' + title, url: URL, w: 1180, h: 760 }), title, sub));
   }
   function phone(seed, title, sub) {
     return open('driver', seed, title, S.figure(S.phone({ src: SRC.driver + '?static=1&bare=1&seed=' + seed, title: 'Driver app: ' + title, w: 390, h: 844 }), title, sub));
@@ -64,30 +54,40 @@
   function group(h, p, inner) { return '<div class="bz-group"><h3>' + h + '</h3><p>' + p + '</p>' + S.stage(inner) + '</div>'; }
 
   var page = window.STUDY_PAGE = window.STUDY_PAGE || {};
-  page.tag = 'Select any screen to use it';
+  page.tag = '27 screens. Select any to use it';
   page.hero = function (P, Study) {
     S = Study;
     return S.stage('<div class="bz-hero">' +
-      S.browser({ src: SRC.admin + '?static=1&seed=route', title: 'Planner: the whole day on one route', url: 'planner.edgistify.com/bisleri' }) +
-      S.phone({ src: SRC.driver + '?static=1&bare=1&seed=start', title: 'Driver app: today’s stops', w: 390, h: 844, width: 248 }) + '</div>');
+      S.browser({ src: SRC.admin + '?static=1&seed=validate', title: 'Admin planner: validation', url: URL, w: 1180, h: 760 }) +
+      S.phone({ src: SRC.driver + '?static=1&bare=1&seed=start', title: 'Driver app: today’s route', w: 390, h: 844, width: 248 }) + '</div>');
   };
+  function phones(a) { return '<div class="bz-phones bz-phones--' + a.length + '">' + a.map(function (x) { return phone(x[0], x[1], x[2]); }).join('') + '</div>'; }
+  function webs(a) { return '<div class="bz-pair">' + a.map(function (x) { return web(x[0], x[1], x[2]); }).join('') + '</div>'; }
   page.screens = function (P, Study) {
     S = Study;
     return '<div class="bz">' +
-      group('Check the list on upload', 'Planner, on the web', '<div class="bz-stack">' +
-        web('validate', 'Problems first, with the row number', 'Missing, wrong and repeated rows sit on top.') +
-        '<div class="bz-pair">' + web('uploaded', 'Upload', 'The day’s Excel, mapped at once.') + web('fixed', 'All clear', 'Nothing is planned until every row is ready.') + '</div></div>') +
-      group('Plan the whole day', 'Planner, on the web', '<div class="bz-stack">' +
-        web('route', 'One route, 22 stops', 'Pick the vehicle, then drag to adjust.') +
-        '<div class="bz-pair">' + web('vehicle', 'The planner picks the driver', 'The one step we kept human.') + web('dispatched', 'Dispatched', 'The route lands on the driver’s phone.') + '</div></div>') +
-      group('Run the route', 'Driver, on the phone', '<div class="bz-phones">' +
-        phone('map', 'The full route', 'Every stop, in order.') + phone('detail', 'No lift, said first', 'The tag reads before the address.') + phone('call', 'Call ahead', 'Someone meets you at the gate.') +
-        phone('proofshot', 'Proof at the door', 'One photo, with location.') + phone('success', 'Delivered', 'Straight on to the next stop.') + phone('done', 'Day complete', 'Every stop accounted for.') + '</div>') +
-      group('When a drop goes wrong', 'Driver, on the phone', '<div class="bz-phones">' +
-        phone('reasonerr', 'A reason, every time', '“Other” has to be explained.') + phone('failed', 'Marked failed', 'Five seconds to undo.') + phone('queued', 'No signal', 'Saved on the phone, synced later.') + '</div>') +
-      '<div class="bz-try"><div><b>Run the day yourself</b><p>Plan a route as the planner, then deliver it as the driver.</p></div><div class="bz-try__b">' +
-        '<button type="button" class="btn btn--primary" data-bz="admin" data-seed="">Open the planner</button>' +
-        '<button type="button" class="btn" data-bz="driver" data-seed="">Open the driver app</button></div></div>' +
+      group('Plan the day', 'Admin planner: sign in, upload, validate, assign, dispatch', webs([
+        ['login', 'Sign in', 'dispatchers only'], ['upload', 'Upload', 'warehouse + daily sheet'],
+        ['uploaded', 'Sheet loaded', '7 rows found'], ['validate', 'Validation', 'errors surface before anything ships'],
+        ['fixed', 'All clear', 'fixed inline, dup removed'], ['vehicle', 'Assign driver', 'pick who runs the route'],
+        ['route', 'Plan the route', 'choose vehicle · optimised on a live map'], ['dispatched', 'Dispatched', 'straight to the driver’s phone']])) +
+      group('Planner edge cases', 'Admin planner: the mornings that go sideways', webs([
+        ['overcap', 'Over capacity', '60 jars won’t fit a 3-wheeler'], ['nodrivers', 'No drivers free', 'every driver already on a route']])) +
+      group('The morning run', 'Driver app: login to first doorbell', phones([
+        ['login', 'Login', 'driver ID, nothing else'], ['start', 'Today’s route', 'every stop, in order'], ['map', 'Route map', 'live Google Map, all stops'],
+        ['detail', 'Stop detail', 'no-lift flag front and centre'], ['call', 'Call ahead', 'confirm before you climb']])) +
+      group('Proof, not promises', 'Driver app: every delivery leaves a photo behind', phones([
+        ['proof', 'Proof of delivery', 'one photo at the door'], ['proofshot', 'Captured', 'timestamp + GPS locked'], ['success', 'Delivered', 'jars out, planner notified']])) +
+      group('When the door doesn’t open', 'Driver app: failure is a flow, not a dead end', phones([
+        ['reason', 'Can’t deliver', 'reasons the planner can act on'], ['reasonerr', '“Other” requires words', 'no silent failures'],
+        ['failed', 'Failed on the list', 'undo window, then it sticks'], ['loginerr', 'Wrong password', 'recoverable, with a way out']])) +
+      group('Dead zones', 'Driver app: the route doesn’t stop when the signal does', phones([
+        ['offline', 'Offline banner', 'state is explicit, list still works'], ['queued', 'Saved on the phone', 'delivery recorded offline'], ['offqueue', 'Waiting to sync', 'flagged until it lands']])) +
+      group('The day closes', 'Driver app: progress you can feel', phones([
+        ['mid', 'Mid-route', 'delivered, failed, remaining'], ['done', 'Route complete', 'every stop accounted for']])) +
+      '<div class="bz-try"><div><b>Prototypes</b><p>Run the whole day yourself. Plan a route in the console, then deliver it on the phone.</p></div><div class="bz-try__b">' +
+        '<button type="button" class="btn btn--primary" data-bz="admin" data-seed="">Admin planner</button>' +
+        '<button type="button" class="btn" data-bz="driver" data-seed="">Driver app</button></div></div>' +
     '</div>';
   };
 
@@ -97,10 +97,7 @@
       '<div class="sv-rows"><div class="sv-row' + (cls ? ' is-key' : '') + '"><span class="sv-row__l">' + row + '</span><span class="sv-chips">' + steps.map(function (s) { return '<i>' + s + '</i>'; }).join('') + '</span></div></div>' +
       '<div class="sv-total"><b>' + total + '</b>' + note + '</div></div>';
   }
-  function pilot(change, before, after) {
-    return '<div><div class="bz-ba"><div><small>Before</small>' + before + '</div><div><small>After</small>' + after + '</div></div><h3>' + change.h + '</h3><p>' + change.b + '</p></div>';
-  }
-  page.story = ['role', 'outcomes', 'measures'];
+  page.story = ['role', 'tested', 'outcomes', 'measures'];
   page.visuals = {
     challenge: function () {
       var st = window.BIS.stops(), o = { w: 360, h: 360, stops: st, depot: true, pad: [22, 26, 22, 26], pin: 8, label: 9 };
@@ -116,15 +113,6 @@
       }) });
     }
   };
-  page.blocks = [{ after: 'approach', label: 'Pilot', title: 'Two changes from the depot.', html: function (P) {
-    var c = P.validation.changes;
-    return '<p class="st-prose" style="margin:-16px 0 28px">' + P.validation.lead + '</p><div class="bz-pilot">' +
-      pilot(c[0], '<div class="bz-ui"><b>Wrong pincode</b><p>Unit 4B, Kamala Mills, Lower Parel, Mumbai <em>400103</em></p></div>',
-        '<div class="bz-ui bz-ui--row"><strong><span>Row</span>17</strong><div><b>Wrong pincode</b><p>Unit 4B, Kamala Mills, Lower Parel, Mumbai <em>400103</em></p></div></div>') +
-      pilot(c[1], '<div class="bz-ui"><b>Sea Breeze CHS</b><p>302, Sea Breeze CHS, no lift, Carter Rd, Bandra West, Mumbai 400050</p></div>',
-        '<div class="bz-ui"><span class="t">No lift</span><b>Sea Breeze CHS</b><p>302, Sea Breeze CHS, Carter Rd, Bandra West, Mumbai 400050</p></div>') + '</div>';
-  } }];
-
   /* ---- prototype window ---- */
   var modal, back;
   function show(kind, seed, from) {
