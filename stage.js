@@ -11,8 +11,12 @@
 //
 //  A beat: { view, aim, fov, at, cls, html, name, shot }
 //    view  which render to stand in (VIEWS in room.js)     aim   point to look at
+//    use   what the hands do there: paint | record | dog (room.js)
 //    at    where the lettering sits: left | right | low    shot  project the monitor shows
 // =============================================================================
+import { RECORDS } from './records.js?v=1';
+import { OILS, BRUSHES } from './paint.js?v=1';
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const html = (s, r) => { const e = $(s, r); return e ? e.innerHTML.trim() : ''; };
@@ -55,11 +59,18 @@ export function scenes() {
     { id: 'cars', view: 'off', aim: [-2.58, -0.62, 1.42], fov: 34, at: 'left', name: 'Hot Wheels', html: item('cars') },
     { id: 'e30', view: 'e30', aim: [-2.56, -0.05, 2.27], fov: 32, at: 'right', name: 'BMW M3 E30', html: item('e30') },
     { id: 'social', view: 'off', aim: [-2.58, -0.75, 0.86], fov: 36, at: 'left', name: 'Cars on social', html: item('social') },
-    { id: 'nikes', view: 'shoes', aim: [-2.57, 0.6, 1.27], fov: 50, at: 'left', name: 'Nikes', html: item('nikes') },
-    { id: 'seikos', view: 'watch', aim: [-2.53, 0.6, 1.6], fov: 39, at: 'low', name: 'Seikos', html: item('seikos') },
-    { id: 'badminton', view: 'shuttle', aim: [1.62, 1.74, 0.36], fov: 46, at: 'left', name: 'Badminton', html: item('badminton') },
-    { id: 'dog', view: 'dog', aim: [-0.95, 0.95, 0.42], fov: 46, at: 'left', name: 'Good boy', html: item('dog') },
+    { id: 'dog', view: 'dog', aim: [-0.86, 1.1, 0.2], fov: 44, at: 'left', name: 'Good boy', use: 'dog', html: item('dog') },
   ];
+  S.paint = [{
+    view: 'paint', aim: [-1.985, 1.7, 1.2], fov: 48, at: 'right', name: 'Painting', use: 'paint', cls: 'is-paint',
+    html: `${item('paint')}<div class="oils" role="group" aria-label="Colour">${OILS.map((o, i) => `<button type="button" data-oil="${i}" style="--c:rgb(${o.c.join()})" aria-label="${o.name}"></button>`).join('')}</div>
+      <div class="hands"><span role="group" aria-label="Brush">${BRUSHES.map((b, i) => `<button type="button" data-brush="${i}">${b.name}</button>`).join('')}</span><button type="button" data-paint="clean">Scrape it clean</button><button type="button" data-paint="save">Keep a copy</button></div>`,
+  }];
+  S.records = [{
+    view: 'player', aim: [-1.13, 1.95, 0.86], fov: 51, at: 'right', name: 'Records', use: 'record', cls: 'is-records',
+    html: `${item('records')}<ol class="discs">${RECORDS.map((r, i) => `<li><button type="button" data-disc="${i}" aria-pressed="false"><b>${r.name}</b><span>${r.note}</span></button></li>`).join('')}</ol>
+      <label class="vol">Volume<input type="range" min="0" max="100" value="70" data-volume /></label>`,
+  }];
 
   const w = $('#words');
   S.words = [
@@ -75,8 +86,8 @@ export function scenes() {
 
   const n = $('#nift'), im = $('.nift-img', n);
   S.nift = [
-    { aim: [-2.14, 1.9, 1.2], fov: 50, at: 'right', html: `<h2 class="stage-t">${html('.h2', n)}</h2><p class="stage-p">${html('.lede', n)}</p>` },
-    { name: 'Convocation day', aim: [-2.17, 2.4, 2.0], fov: 36, at: 'right', html: `<figure class="taped"><img src="${im.getAttribute('src')}" alt="${im.alt}" /></figure><a class="stage-go" href="nift.html">The college years</a>` },
+    { aim: [-2.36, 1.5, 1.24], fov: 52, at: 'right', html: `<h2 class="stage-t">${html('.h2', n)}</h2><p class="stage-p">${html('.lede', n)}</p>` },
+    { name: 'Convocation day', aim: [-2.18, 2.4, 2.02], fov: 38, at: 'right', html: `<figure class="taped"><img src="${im.getAttribute('src')}" alt="${im.alt}" /></figure><a class="stage-go" href="nift.html">The college years</a>` },
   ].map((b) => ({ view: 'nift', name: 'NIFT Kolkata', ...b }));
 
   const c = $('#contact'), mail = $('a[href^="mailto"]', c), li = $('a[href*="linkedin"]', c);
@@ -88,16 +99,16 @@ export function scenes() {
 }
 
 /* the walk round the room, in order */
-export const TOUR = ['work', 'about', 'words', 'toolkit', 'nift', 'off', 'contact'];
+export const TOUR = ['work', 'about', 'words', 'toolkit', 'paint', 'records', 'off', 'nift', 'contact'];
 
 /* ---------- the lettering layer ---------- */
-export function createStage({ onBeat, onClose, onDive }) {
+export function createStage({ onBeat, onClose, onDive, busy = () => false }) {
   const el = $('.room-stage'), words = $('.stage-words', el), bar = $('.stage-bar', el), nextBtn = $('.stage-next', bar), backBtn = $('.stage-back', bar), ticks = $('.stage-ticks', bar);
   const S = scenes(); let key = null, i = 0, opener = null;
 
   const after = () => {                                         // what comes next: the next beat, or the next object
     if (i + 1 < S[key].length) return { key, i: i + 1, name: S[key][i + 1].name };
-    const k = TOUR[TOUR.indexOf(key) + 1]; return k ? { key: k, i: 0, name: { work: 'Work', off: 'Off the clock' }[k] || S[k][0].name } : null;
+    const k = TOUR[TOUR.indexOf(key) + 1]; return k ? { key: k, i: 0, name: { work: 'Work', off: 'Off the clock', paint: 'Painting', records: 'Records' }[k] || S[k][0].name } : null;
   };
   const before = () => { if (i > 0) return { key, i: i - 1 }; const k = TOUR[TOUR.indexOf(key) - 1]; return k ? { key: k, i: S[k].length - 1 } : null; };
 
@@ -147,19 +158,20 @@ export function createStage({ onBeat, onClose, onDive }) {
     if (now - moved < (fresh ? 420 : 950) || (!fresh && Math.abs(e.deltaY) < 30 && now - moved < 2600)) return;      // the tail of a coast never counts as a second push
     sum += e.deltaY; if (Math.abs(sum) < 24) return;
     const d = Math.sign(sum); sum = 0; moved = now;
-    if (key) move(d); else if (d > 0) show(TOUR[0]);
+    if (key) { if (!busy()) move(d); } else if (d > 0) show(TOUR[0]);
   }, { passive: true });
   addEventListener('keydown', (e) => {
     if (!key || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.tagName === 'INPUT') return;
     const onBtn = /^(BUTTON|A)$/.test(e.target.tagName);
     if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key) || (e.key === ' ' && !onBtn)) { e.preventDefault(); move(1); }
     if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); move(-1); }
   });
   /* swipe up or down; sideways still looks around */
   let sw = null;
-  addEventListener('touchstart', (e) => { sw = key && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  addEventListener('touchstart', (e) => { sw = key && !busy() && e.target.tagName !== 'INPUT' && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
   addEventListener('touchend', (e) => {
-    if (!sw || !key) return; const dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y; sw = null;
+    if (!sw || !key || busy(true)) return; const dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y; sw = null;
     if (Math.abs(dy) > 44 && Math.abs(dy) > Math.abs(dx) * 1.3) move(dy < 0 ? 1 : -1);
   }, { passive: true });
 

@@ -36,29 +36,7 @@ def mat(name, color='#888888', rough=.6, metal=0, bump=0, bscale=200, sheen=0, c
         l.new(tc.outputs['Object'], t.inputs['Vector']); l.new(t.outputs[0], mr.inputs[0]); l.new(mr.outputs[0], h.inputs['Value'])
         l.new(h.outputs[0], b.inputs['Base Color'])
     return m
-def wood(name, dark, light, rough=.45, axis='x', rnd=False, scale=1):
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']
-    tc = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping')
-    s = [18 * scale] * 3; s['xyz'.index(axis)] = 1.1 * scale; mp.inputs['Scale'].default_value = s
-    t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = 2; t.inputs['Detail'].default_value = 9; t.inputs['Distortion'].default_value = 1.2
-    t2 = n.new('ShaderNodeTexNoise'); t2.inputs['Scale'].default_value = 14; t2.inputs['Detail'].default_value = 4
-    cr = n.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .32; cr.color_ramp.elements[1].position = .7
-    cr.color_ramp.elements[0].color = srgb(dark); cr.color_ramp.elements[1].color = srgb(light)
-    l.new(tc.outputs['Object'], mp.inputs[0])
-    vec = mp.outputs[0]
-    if rnd:
-        oi = n.new('ShaderNodeObjectInfo'); ad = n.new('ShaderNodeVectorMath'); ad.operation = 'ADD'
-        ml = n.new('ShaderNodeVectorMath'); ml.operation = 'SCALE'; ml.inputs[0].default_value = (37, 19, 53); l.new(oi.outputs['Random'], ml.inputs['Scale'])
-        l.new(vec, ad.inputs[0]); l.new(ml.outputs[0], ad.inputs[1]); vec = ad.outputs[0]
-        hs = n.new('ShaderNodeHueSaturation'); mr = n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .68; mr.inputs['To Max'].default_value = 1.18
-        l.new(oi.outputs['Random'], mr.inputs[0]); l.new(mr.outputs[0], hs.inputs['Value']); l.new(cr.outputs[0], hs.inputs['Color']); l.new(hs.outputs[0], b.inputs['Base Color'])
-    else: l.new(cr.outputs[0], b.inputs['Base Color'])
-    l.new(vec, t.inputs[0]); l.new(vec, t2.inputs[0]); l.new(t.outputs[0], cr.inputs[0])
-    bm = n.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = .18; bm.inputs['Distance'].default_value = .002
-    l.new(t2.outputs[0], bm.inputs['Height']); l.new(bm.outputs[0], b.inputs['Normal'])
-    b.inputs['Roughness'].default_value = rough
-    return m
+exec(open(os.path.dirname(os.path.abspath(__file__)) + '/real.py').read())                       # wood() and age()
 def imgmat(path, rough=.55, emit=0, coat=0):
     m = bpy.data.materials.new('img_' + os.path.basename(path)); m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']
@@ -77,6 +55,7 @@ M = dict(
     steel=mat('steel', '#b9bcc0', .28, 1), alu=mat('alu', '#a9acb0', .38, 1, bump=.04, bscale=900), brass=mat('brass', '#b48a45', .28, 1),
     yellow=mat('yellow', '#f2bd1d', .42, coat=.25), yellowm=mat('yellowm', '#e8b11c', .5), white=mat('white', '#ebe8e1', .4), paper=mat('paper', '#f0ede4', .85),
     cream=mat('cream', '#e6dcc6', .95, sheen=.6, bump=.7, bscale=420), linen=mat('linen', '#c9bda6', .95, sheen=.5, bump=.9, bscale=520, vary=.05),
+    denim=mat('denim', '#4f6580', .95, sheen=.5, bump=1, bscale=700, vary=.1),
     navy=mat('navy', '#24324f', .95, sheen=.7, bump=.9, bscale=480), mustard=mat('mustard', '#c8921f', .95, sheen=.8, bump=1, bscale=300, vary=.07),
     sofa=mat('sofa', '#56624f', .95, sheen=.6, bump=.9, bscale=420, vary=.06), rug=mat('rug', '#d8cdb8', 1, sheen=.9, bump=1, bscale=160, vary=.09),
     card=mat('card', '#b48a5c', .85, bump=.25, bscale=90, vary=.06), tape=mat('tape', '#cbb27e', .35), red=mat('red', '#b3202a', .3, coat=.6),
@@ -201,8 +180,6 @@ box(2.4, .76, .032, M['oak'], (0, 0, TOP - .016), bev=.005, parent=D)
 for sx in (-1.08, 1.08):
     for sy in (-.31, .31): tube([(sx, sy, .0), (sx * .97, sy * .93, TOP - .03)], .016, M['black'], D, kind='POLY')
     tube([(sx * .985, -.3, .3), (sx * .985, .3, .3)], .009, M['black'], D, kind='POLY')
-box(.42, .5, .5, M['white'], (-.86, .02, .27), bev=.008, parent=D)                                        # drawers
-for k in range(3): box(.4, .015, .15, M['white'], (-.86, -.24, .11 + k * .16), bev=.004, parent=D); box(.09, .014, .01, M['brass'], (-.86, -.253, .15 + k * .16), bev=.003, parent=D)
 # monitor (27in). SCREEN plane is overlaid live on the site, this is its glow
 mz = TOP + .33
 box(.63, .022, .37, M['black'], (.02, .14, mz), bev=.006, parent=D); grid(.606, .342, 1, 1, None, imgmat(A + 'cinema/demand.webp', .2, emit=.55), (.02, .1282, mz + .004), parent=D)
@@ -228,13 +205,6 @@ for k, (m, w, h, t) in enumerate([('navy', .21, .28, .018), ('red', .19, .26, .0
 tube([(.56, -.2, TOP + .042), (.66, -.07, TOP + .042)], .0042, M['black'], D, kind='POLY')
 cyl(.037, .1, M['black'], (.44, .24, TOP + .05), parent=D)
 for k in range(9): a = k * 2.4; q = .02; tube([(.44 + q * math.cos(a) * .5, .22 + q * math.sin(a) * .5, TOP + .02), (.44 + 1.7 * q * math.cos(a), .22 + 1.7 * q * math.sin(a), TOP + .16 + .02 * (k % 3))], .0036, M[['yellow', 'red', 'black', 'blue', 'oak'][k % 5]], D, kind='POLY')
-def model(path, width, loc, ang):
-    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=path); new = [o for o in bpy.data.objects if o not in before]; bpy.context.view_layer.update()
-    pts = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]; mn = [min(p[i] for p in pts) for i in range(3)]; mx = [max(p[i] for p in pts) for i in range(3)]
-    g = empty(loc, (0, 0, ang), width / max(mx[0] - mn[0], mx[1] - mn[1])); off = Matrix.Translation((-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2]))
-    for o in new:
-        if o.parent is None: mw = o.matrix_world.copy(); o.parent = g; o.matrix_local = off @ mw
-model(A + 'commodore64.glb', .56, (-1.24, 1.97, TOP), R(14))
 # desk lamp: yellow, jointed
 L = empty((-.5, .22, TOP)); L.parent = D
 cyl(.085, .018, M['yellow'], (0, 0, .009), bev=.005, parent=L); tube([(0, 0, .01), (-.09, .0, .3)], .007, M['yellow'], L, kind='POLY'); tube([(-.09, 0, .3), (.12, -.06, .53)], .007, M['yellow'], L, kind='POLY')
@@ -290,10 +260,20 @@ for k in range(17):
     for q in range(3): box(random.uniform(.03, .055), .0004, .0024, M['dark'], (xs + random.uniform(-.004, .004), 2.4 - .0045 - kk * (.35 + .22 * q) ** 2 * 1.2, zs + .02 - q * .013), bev=0)
 
 # ================================================================ NIFT corner: dress form + degree
-N = empty((-2.2, 1.9, 0), (0, 0, R(28)))
+N = empty((-2.42, 1.42, 0), (0, 0, R(44)))
 prof = [(.0, .82), (.12, .83), (.165, .86), (.178, .93), (.172, 1.0), (.14, 1.09), (.122, 1.15), (.13, 1.22), (.152, 1.31), (.16, 1.37), (.153, 1.43), (.14, 1.48), (.1, 1.515), (.058, 1.535), (.05, 1.56), (.052, 1.6), (.045, 1.615), (0, 1.618)]
-lathe(prof, M['cream'], parent=N, sub=2, sx=1.16, sy=.82)
-for sx in (-1, 1): lathe([(0, -.03), (.05, -.025), (.062, 0), (.05, .022), (0, .028)], M['cream'], (sx * .155, 0, 1.42), (0, R(sx * 78), 0), parent=N, sub=1); cyl(.045, .008, M['oakv'], (sx * .196, 0, 1.405), (0, R(sx * 80), 0), parent=N)
+lathe(prof, M['linen'], parent=N, sub=2, sx=1.16, sy=.82)
+thread = mat('thread', '#6f624c', .9)
+for a in (-90, -90 - 38, -90 + 38, 0, 180, 60, 120): tube([(r_ * 1.004 * 1.16 * math.cos(R(a)), r_ * 1.004 * .82 * math.sin(R(a)), z_) for r_, z_ in prof[2:-3]], .0011, thread, N)     # panel seams
+for z_, r_ in ((1.15, .123), (1.37, .161), (.95, .179)): tube([(r_ * 1.006 * 1.16 * math.cos(q / 40 * math.tau), r_ * 1.006 * .82 * math.sin(q / 40 * math.tau), z_) for q in range(40)], .0014, M['black'], N, True)          # style tape
+def tapef(u, v):                                                            # the tape measure round its neck, lying on the cloth
+    a = (v - .5) * 2; h = abs(a); k = min(1, h / .3); sd_ = 1 if a > 0 else -1; q = max(0, h - .3) / .7
+    if h < .3: x, y, z = sd_ * .066 * math.sin(k * 1.57), .052 - .1 * (1 - math.cos(k * 1.57)), 1.555 + .012 * (1 - k)
+    else:
+        x, z = sd_ * (.066 + .03 * min(1, q * 4)), 1.555 - q * (.46 if a > 0 else .33); rr = next(r0 + (r1 - r0) * (z - z0) / (z1 - z0) for (r0, z0), (r1, z1) in zip(prof, prof[1:]) if z0 <= z <= z1); y = -.82 * rr * math.sqrt(max(.02, 1 - (x / (1.16 * rr)) ** 2)) - .005
+    return (x + (u - .5) * .019, y, z - (v - .5))
+grid(1, 1, 2, 90, lambda u, v: (lambda q: (q[0] - (u - .5), q[1], q[2]))(tapef(u, v)), M['yellowm'], parent=N, thick=.0008)
+for sx in (-1, 1): lathe([(0, -.03), (.05, -.025), (.062, 0), (.05, .022), (0, .028)], M['linen'], (sx * .155, 0, 1.42), (0, R(sx * 78), 0), parent=N, sub=1); cyl(.045, .008, M['oakv'], (sx * .196, 0, 1.405), (0, R(sx * 80), 0), parent=N)
 lathe([(0, .035), (.022, .032), (.03, .015), (.02, 0), (.026, -.004)], M['walnut'], (0, 0, 1.62), parent=N)
 tube([(0, 0, .83), (0, 0, .12)], .014, M['walnut'], N, kind='POLY')
 for k in range(3): a = k * math.tau / 3 + .3; tube([(0, 0, .3), (.1 * math.cos(a), .1 * math.sin(a), .16), (.24 * math.cos(a), .24 * math.sin(a), .03), (.27 * math.cos(a), .27 * math.sin(a), .012)], .013, M['walnut'], N)
@@ -339,26 +319,20 @@ def put(c, loc, ang, L, p=None):
     if p is not None:
         for i in c[1]: o.material_slots[i].link = 'OBJECT'; o.material_slots[i].material = p
     return o
-PR = dict(globals()); exec(open(os.path.dirname(os.path.abspath(__file__)) + '/props.py').read(), PR)       # his own things: shoes, watches, badminton, the dog (kept in their own namespace)
+PR = dict(globals()); exec(open(os.path.dirname(os.path.abspath(__file__)) + '/props.py').read(), PR); exec(open(os.path.dirname(os.path.abspath(__file__)) + '/dog.py').read(), PR)       # his own things: shoes, watches, badminton, the dog (kept in their own namespace)
 shoe, watch, shuttle, racket, dog, SHOES, WATCHES = (PR[k] for k in ('shoe', 'watch', 'shuttle', 'racket', 'dog', 'SHOES', 'WATCHES'))
 n = 0
 for li, z in enumerate(levels):
     for side in (0, 1):
         a = SY0 + .03 + side * (SY1 - SY0) / 2; b = a + (SY1 - SY0) / 2 - .05
-        if side and li in (3, 4):                                        # Nikes, side on, three to a shelf
-            for k in range(3): shoe(*SHOES[(li - 3) * 3 + k], (-2.572, .09 + k * .39, z + .011), R(86 + k * 3))
-            continue
-        if side and li == 5:                                             # Seikos at eye level
-            for k, w_ in enumerate(WATCHES): watch(w_[0], w_[1], w_[2], (-2.53, .2 + k * .16, z + .011), R(90 + (k - 2.5) * 3), 'steel', w_[3], scale=1.25)
-            continue
-        if (li, side) in ((1, 1), (4, 0), (6, 1)):                       # books instead of cars
+        if (li, side) in ((1, 1), (3, 1), (4, 0), (5, 1), (6, 1)):                       # books instead of cars
             y = a + .02
-            while y < b - {1: .32, 4: .3, 6: .5}[li]:
+            while y < b - {1: .32, 3: .42, 4: .3, 5: .36, 6: .5}[li]:
                 t = random.uniform(.014, .042); h = random.uniform(.15, .192); w = random.uniform(.13, .18)
                 bk = random.choice(['#7c2430', '#1f3350', '#d9cfb8', '#2c2c30', '#b98a2c', '#48604a', '#c9c4ba', '#a34a3a', '#e6e0d2'])
                 box(w, t, h, bpy.data.materials.get('bk' + bk) or mat('bk' + bk, bk, .6), (-2.7 + .03 + w / 2, y + t / 2, z + .011 + h / 2), (R(random.choice([0, 0, 0, 1.5])), 0, 0), .002)
                 y += t + .0012
-            put(e24, (-2.57, b - .15, z + .011), R(66), .23, paints[{1: 7, 4: 1, 6: 4}[li]]); continue
+            put(e24, (-2.57, b - .15, z + .011), R(66), .23, paints[{1: 7, 3: 2, 4: 1, 5: 11, 6: 4}[li]]); continue
         y = a + .1
         while y < b - .06:
             put(e30 if random.random() < .56 else e24, (-2.575 + random.uniform(-.01, .01), y, z + .011), R(random.choice([62, 58, 66, 70])), .19, paints[n % 13]); n += 1; y += .19
@@ -395,8 +369,24 @@ for k in range(5): box(.3, .22, .012 + .004 * (k % 2), M[['paper', 'navy', 'pape
 for k in range(5): cyl(.02, .56, M['paper'], (-.13 + k * .055, .05 - .03 * (k % 2), .43), (R(-4 + 2 * k), R(3 - k), 0), parent=T) if k > 9 else None
 for k in range(4): box(.085, .24, .06, M[['card', 'white', 'card', 'pink'][k]], (-.14 + k * .093, 0, .195), bev=.003, parent=T)
 
-racket((1.56, 1.7, .012), (R(-21), R(5), R(8)), 1); shuttle((1.76, 1.62, .034), (R(68), 0, R(40)), 1); shuttle((.27, 1.78, TOP + .001), (0, 0, 0), 1)
-dog((-.95, .95, .0), R(27), 1.08, look=(3, 0, 5))
+racket((.99, 2.2, .012), (R(-14), R(7), R(4)), 1); shuttle((1.03, 1.98, .034), (R(68), 0, R(40)), 1)                    # leaning in the gap behind the trolley
+for k, (dx, a) in enumerate(((0, 112), (.03, 96))): shoe(*SHOES[1], (1.5 + dx, .98 - k * .15, .022), R(a))                 # kicked off by the sofa
+watch(*WATCHES[0][:3], (.29, -.02 + 2.0, TOP), R(-24), 'steel', WATCHES[0][3])                                  # taken off to type
+PR['lying_dog']((-.8, 1.12, .016), 50, 1.06)
+# ================================================================ painting corner, record player, everyday mess
+CN = dict(globals()); exec(open(os.path.dirname(os.path.abspath(__file__)) + '/corner.py').read(), CN)
+CN['easel']((-2.0, 1.72, 0), 30); CN['stool']((-1.6, 1.3, 0)); CN['turntable']((-1.17, 1.965, TOP), 5)
+CN['stretched'](.5, .62, (-2.36, 2.33, .31), (R(-9), 0, 0)); CN['stretched'](.38, .46, (-2.5, 2.27, .23), (R(-12), 0, R(4)))
+for k, c_ in enumerate(['blue', 'ochre', 'red', 'white', 'green']): CN['paint_tube']((-1.52 - .035 * k + random.uniform(-.01, .01), 1.2 + .012 * k, .6155) if k < 2 else (-1.78 + .07 * k, 1.02 + .05 * (k % 2), .003), random.uniform(0, 360), c_)
+CN['rag']((-1.7, 1.27, .6165), .15, .13, M['paper'], seed=3)
+for k in range(46): a = random.uniform(0, 6.3); q = abs(random.gauss(0, .34)); CN['blob'](CN['OM'][CN['OILS'][random.randrange(8)][0]], (-1.72 + q * math.cos(a), 1.32 + q * math.sin(a) * .8, .0012), random.uniform(.003, .013), None, k, .08)      # years of drips on the boards
+sl_ = [A + 'profile/07.jpg', ROOT + '/nift-img/07-platform.jpg', A + 'hotwheels-bw.webp']
+CN['crate']((-1.2, 1.93, 0), 3, sl_); CN['crate']((-.76, 1.95, 0), -4, sl_[1:])
+for (pts, r_) in (([(-.88, 2.3, TOP), (-.9, 2.37, .7), (-.86, 2.36, .4), (-.6, 2.33, .1), (-.3, 2.35, .02), (.2, 2.34, .01), (.42, 2.38, .1), (.45, 2.392, .28)], .003), ([(-.33, 2.2, TOP), (-.3, 2.36, .68), (-.22, 2.34, .3), (-.05, 2.3, .06), (.2, 2.33, .02), (.4, 2.37, .12), (.49, 2.392, .28)], .0035), ([(-1.05, 2.12, TOP + .02), (-1.0, 2.3, TOP + .005), (-.98, 2.385, .7), (-.7, 2.36, .22), (0, 2.31, .014), (.3, 2.35, .03), (.53, 2.392, .27)], .0026), ([(-.1, 1.93, TOP + .012), (-.02, 2.1, TOP + .004), (-.12, 2.2, TOP + .003), (-.2, 2.37, .72)], .002)): CN['cable'](pts, r_)
+box(.16, .012, .085, M['white'], (.49, 2.394, .29), bev=.004)
+for k in range(3): cyl(.018, .016, M['black'], (.45 + k * .04, 2.386, .28), (R(90), 0, 0))
+for k, (w_, h_, t_, c_) in enumerate([(.23, .3, .03, 'navy'), (.2, .27, .022, 'cream'), (.22, .28, .036, 'red'), (.17, .24, .018, 'mustard')]): box(w_, h_, t_, M[c_], (1.52 + random.uniform(-.01, .01), -.62 + random.uniform(-.01, .01), .016 + [.015, .041, .07, .097][k]), (0, 0, R(random.uniform(-14, 14))), .002)      # reading pile
+lathe([(0, .002), (.036, .002), (.039, .008), (.04, .09), (.0385, .092), (.036, .09), (.035, .012), (0, .01)], M['white'], (1.5, -.62, .122))
 # ================================================================ sofa under the window, throw, cushions
 S = empty((2.2, .3, 0), (0, 0, R(-90)))         # local x along the wall (y), local -y into the room
 def soft(sx, sy, sz, m, loc, rot=(0, 0, 0), puff=.5, wr=.006, parent=None):
@@ -419,7 +409,7 @@ box(1.86, .14, .56, M['sofa'], (0, .37, .44), bev=.05, parent=S)
 CU = [soft(.44, .44, .17, M['mustard'], (-.62, .1, .69), (R(66), R(4), R(8)), .85, parent=S), soft(.42, .42, .16, M['navy'], (-.3, .06, .67), (R(62), R(-9), R(-6)), .85, parent=S), soft(.5, .32, .15, M['cream'], (.62, .09, .64), (R(64), R(5), R(-10)), .85, parent=S)]
 # rug, boxes from the last delivery, plants, pendant
 def rugf(u, v): return (.006 * math.sin(v * 21), .004 * math.sin(u * 13) * math.sin(v * 9), .008 * math.sin(u * 17))
-rg = grid(2.5, 1.7, 150, 110, rugf, M['rug'], (.35, -.15, .012), (R(-90), 0, R(3)), thick=.014)
+rg = grid(3.5, 2.2, 230, 150, rugf, M['rug'], (.05, .05, .012), (R(-90), 0, 0), thick=.014)
 tx = bpy.data.textures.new('rug', 'VORONOI'); tx.noise_scale = .03; dm = rg.modifiers.new('d', 'DISPLACE'); dm.texture = tx; dm.strength = .012; dm.texture_coords = 'LOCAL'
 def parcel(sx, sy, sz, loc, ang, lab=True):
     g = empty(loc, (0, 0, ang)); box(sx, sy, sz, M['card'], (0, 0, sz / 2), bev=.003, parent=g); box(sx + .001, .05, sz + .001, M['tape'], (0, 0, sz / 2), bev=.003, parent=g)
@@ -438,7 +428,7 @@ def plant(loc, n, H, m, size, pot=.15):
             w = (math.sin(math.pi * min(1, v * 1.02) ** .62)) * .5 * (1 - .06 * abs(math.sin(v * 16)) * (abs(u - .5) * 2)); x = (u - .5) * w * s
             return (x - (u - .5), -.0 + s * d * .32 * v ** 2 * -1 - abs(u - .5) * w * s * -.1, v * s * (1 - .15 * v) - (v - .5))
         grid(1, 1, 14, 24, lf, m, p3, (R(-52 - 20 * t * -1), 0, a - R(90) + R(180)), parent=g, thick=.0012)
-plant((2.42, 1.66, 0), 26, .92, M['leaf'], .3, .17); plant((-2.56, 1.02, 2.2), 11, .22, M['leaf2'], .11, .055); plant((2.66, .95, .92), 9, .2, M['leaf2'], .1, .05)
+plant((2.42, 1.66, 0), 58, .98, M['leaf'], .19, .17); plant((-2.56, 1.02, 2.2), 11, .22, M['leaf2'], .11, .055); plant((2.66, .95, .92), 9, .2, M['leaf2'], .1, .05)
 PL = (.7, -.55, 2.3)
 tube([(PL[0], PL[1], 2.75), (PL[0], PL[1], 2.5)], .0025, M['black'], kind='POLY')
 rib = []
@@ -453,14 +443,18 @@ for x, tx, e in ((1.72, 1.75, 26), (-.2, -.25, 20)):
 # ================================================================ cloth: a throw dropped over the sofa arm
 bpy.context.view_layer.update()
 thr = grid(.95, 1.35, 76, 108, None, M['mustard'], (2.13, -.5, .82), (R(-90), 0, R(12)), uv=False)
+sh_ = grid(.62, .74, 60, 72, None, M['denim'], (-.225, 1.45, .93), (R(-90), 0, R(30)), uv=False)
 for o in list(bpy.data.objects):
-    if o.parent == S and o.type == 'MESH' and o not in CU: o.modifiers.new('col', 'COLLISION'); o.collision.thickness_outer = .006; o.collision.cloth_friction = 60
+    if (o.parent == S or o == s) and o.type == 'MESH' and o not in CU: o.modifiers.new('col', 'COLLISION'); o.collision.thickness_outer = .006; o.collision.cloth_friction = 60
 fl = box(5, 5, .02, M['dark'], (0, 0, -.012), bev=0); fl.modifiers.new('col', 'COLLISION'); fl.hide_render = True
-cl = thr.modifiers.new('cloth', 'CLOTH'); st = cl.settings; st.quality = 7; st.mass = .35; st.tension_stiffness = 12; st.bending_stiffness = .25; st.air_damping = 1.5; cl.collision_settings.distance_min = .006; cl.collision_settings.friction = 60; cl.collision_settings.use_self_collision = True; cl.collision_settings.self_distance_min = .005
-cl.point_cache.frame_start = 1; cl.point_cache.frame_end = 60
+for q_ob in (thr, sh_):
+    cl = q_ob.modifiers.new('cloth', 'CLOTH'); st = cl.settings; st.quality = 7; st.mass = .35; st.tension_stiffness = 12; st.bending_stiffness = .25; st.air_damping = 1.5; cl.collision_settings.distance_min = .006; cl.collision_settings.friction = 60; cl.collision_settings.use_self_collision = True; cl.collision_settings.self_distance_min = .005
+    cl.point_cache.frame_start = 1; cl.point_cache.frame_end = 60
 for f in range(1, 61): scn.frame_set(f)
-dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(thr.evaluated_get(dg)); mw = thr.matrix_world.copy()
-t2 = add('throw', me, None, smooth=True); t2.matrix_world = mw; bpy.data.objects.remove(thr); sd = t2.modifiers.new('t', 'SOLIDIFY'); sd.thickness = .007; su = t2.modifiers.new('s', 'SUBSURF'); su.render_levels = 1
+dg = bpy.context.evaluated_depsgraph_get()
+for q_ob in (thr, sh_):
+    me = bpy.data.meshes.new_from_object(q_ob.evaluated_get(dg)); mw = q_ob.matrix_world.copy()
+    t2 = add('throw', me, None, smooth=True); t2.matrix_world = mw; bpy.data.objects.remove(q_ob); sd = t2.modifiers.new('t', 'SOLIDIFY'); sd.thickness = .007; su = t2.modifiers.new('s', 'SUBSURF'); su.render_levels = 1
 for o in bpy.data.objects:
     for m in [m for m in o.modifiers if m.type == 'COLLISION']: o.modifiers.remove(m)
 bpy.data.objects.remove(fl); scn.frame_set(1)
@@ -469,16 +463,14 @@ bpy.data.objects.remove(fl); scn.frame_set(1)
 def area(loc, target, sx, sy, power, color):
     l = bpy.data.lights.new('a', 'AREA'); l.shape = 'RECTANGLE'; l.size = sx; l.size_y = sy; l.energy = power; l.color = srgb(color)[:3]; o = bpy.data.objects.new('a', l); col.objects.link(o); o.location = loc
     o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; return o
-area((3.2, yc, 1.9), (0, yc - .2, .7), 2.0, 1.5, 60, '#7ea6ff')                      # dusk through the window
+area((3.2, yc, 1.9), (0, yc - .2, .7), 2.0, 1.5, 95, '#6f98ff')                      # dusk through the window
 def point(loc, power, color, r=.05):
     l = bpy.data.lights.new('p', 'POINT'); l.energy = power; l.color = srgb(color)[:3]; l.shadow_soft_size = r; o = bpy.data.objects.new('p', l); col.objects.link(o); o.location = loc; o.visible_camera = False; return o
-point((PL[0], PL[1], 2.06), 30, '#ffcf98', .2)
+point((PL[0], PL[1], 2.06), 24, '#ffc68a', .2)
 sp = bpy.data.lights.new('s', 'SPOT'); sp.energy = 34; sp.color = srgb('#ffc889')[:3]; sp.spot_size = R(125); sp.spot_blend = .7; sp.shadow_soft_size = .03; so = bpy.data.objects.new('s', sp); col.objects.link(so); so.location = (-.7, 2.11, TOP + .46); so.rotation_euler = (R(12), R(-20), 0)
-area((-1.75, .62, 1.95), (-2.6, .62, 1.42), .9, .12, 5.5, '#ffe2bd')                      # picture light on the watches and shoes
-area((-1.9, -.45, 2.55), (-2.56, -.05, 2.26), .3, .3, 2.6, '#ffe2bd')                      # one for the big E30 on top of the shelf
-area((-.1, -.35, 1.75), (-.95, .95, .4), .5, .5, 13, '#ffdcb0')                          # and on the dog
-area((1.3, .9, 1.9), (1.6, 1.8, .3), .4, .4, 6, '#ffdcb0')                               # and on the racket corner
+EL = area((-1.86, 1.45, 1.93), (-2.02, 1.74, 1.2), .3, .04, 7, '#ffe0b4')                        # the bar clipped to the easel
+bar = box(.32, .03, .018, M['black'], (-1.86, 1.462, 1.945), (R(-20), 0, R(30)), .004); tube([(-1.86, 1.48, 1.95), (-1.93, 1.6, 2.02), (-2.03, 1.8, 1.96)], .006, M['black'])
 w = bpy.data.worlds.new('w'); scn.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.02, .03, .06, 1)
-bpy.ops.file.pack_all() if False else None
+age([m for m in M.values()] + [m for m in bpy.data.materials if m.name[:2] in ('bk', 'lp')] + [thread])
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sys.argv[1]))
 print('SAVED', len(bpy.data.objects))

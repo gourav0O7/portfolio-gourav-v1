@@ -10,6 +10,10 @@ s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium Hig
 s.render.use_simplify = True; s.render.simplify_subdivision_render = 2; c.texture_limit_render = '2048'      # keeps a render under a few GB
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); s.collection.objects.link(co); s.camera = co; s.render.use_persistent_data = False
 for n in names.split(','):
+    for o in bpy.data.objects:                                                 # the coat is half the memory, and only these two can see it
+        p_ = o
+        while p_.parent: p_ = p_.parent
+        if p_.name == 'DOG': o.hide_render = n not in ('home', 'dog')
     v = V[n]; co.location = v['pos']; co.rotation_euler = (math.radians(90), 0, math.radians(-v['yaw']))       # yaw 0 looks at +y, positive turns right
     if v.get('persp'):
         cam.type = 'PERSP'; cam.lens_unit = 'FOV'; cam.angle = math.radians(v['persp']); co.rotation_euler[0] += math.radians(v.get('pitch', 0)); s.render.resolution_x, s.render.resolution_y = int(1440 * scale), int(810 * scale)
