@@ -45,6 +45,30 @@
     '.ew-full__txt li{padding:12px 0;border-bottom:1px solid var(--line-2);font-size:15px;font-weight:500}' +
     '@media(max-width:760px){.ew-pair,.ew-full,.ew-cap{grid-template-columns:minmax(0,1fr)}.ew-full__txt{position:static;order:-1}}';
 
+  // principles + the site's real colours and typefaces
+  window.EDGISTIFY_SYSTEM = function (P) {
+    var css =
+      '.es-prin{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:28px}' +
+      '.es-kit{margin-top:40px;background:var(--bg-2);border-radius:16px;padding:24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}' +
+      '.es-cell{background:#fff;border:1px solid var(--line-2);border-radius:10px;padding:18px;font-size:14px;color:var(--text-dim)}' +
+      '.es-cell b{display:block;font-size:15px;color:var(--text)}' +
+      '.es-sw{display:flex;height:72px;border-radius:8px;overflow:hidden;margin-bottom:16px;border:1px solid var(--line)}' +
+      '.es-sw i:nth-child(1){flex:5;background:#0C0C0C}.es-sw i:nth-child(2){flex:3;background:#00A699}.es-sw i:nth-child(3){flex:2;background:#F7F7F7}' +
+      '.es-type{height:72px;margin-bottom:16px;display:flex;align-items:center;color:#0C0C0C;font-size:38px;line-height:1;letter-spacing:-.02em;white-space:nowrap}' +
+      '.es-list{list-style:none;margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 28px}' +
+      '.es-list li{border-top:1px solid var(--line);padding:12px 0;font-size:15px;color:var(--text-dim)}' +
+      '@media(max-width:760px){.es-kit,.es-list{grid-template-columns:minmax(0,1fr)}}';
+    return '<style>' + css + '</style>' +
+      '<div class="es-prin">' + P.principles.map(function (p) { return '<div class="st-note"><h4>' + p.h + '</h4><p>' + p.b + '</p></div>'; }).join('') + '</div>' +
+      '<div class="es-kit">' +
+        '<div class="es-cell"><div class="es-sw"><i></i><i></i><i></i></div><b>Near-black, teal, paper</b>#0C0C0C · #00A699 · #F7F7F7</div>' +
+        '<div class="es-cell"><div class="es-type" style="font-family:Outfit,sans-serif;font-weight:600">Same Day</div><b>Outfit</b>For UI</div>' +
+        '<div class="es-cell"><div class="es-type" style="font-family:\'Noto Serif\',serif;font-weight:500">Design</div><b>Noto Serif</b>The one editorial display moment</div>' +
+      '</div>' +
+      '<p style="margin-top:32px;font-weight:500">' + P.designSystem.lead + '</p>' +
+      '<ul class="es-list" style="margin-top:16px">' + P.designSystem.items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+  };
+
   window.EDGISTIFY_SCREENS = function (P, S) {
     var narrow = window.innerWidth <= 760;
     function frame(id, w) {
@@ -57,6 +81,13 @@
     }
     function pair(a, b) { return '<div class="ew-pair">' + card(a, 920) + card(b, 920) + '</div>'; }
     return '<style>' + CSS + '</style><div class="ew">' +
+      S.flow({ title: 'How the page reads', steps: [
+        { t: 'Promise', s: 'Same-day delivery, Pan-India' },
+        { t: 'Proof', s: 'Orders, warehouses, cities' },
+        { t: 'Range', s: 'Services and industries' },
+        { t: 'Trust', s: 'Why Edgistify, and the network' },
+        { t: 'Action', s: 'Schedule a call', key: true }
+      ] }) +
       '<div class="st-stage"><div class="ew-full">' +
         S.browser({ src: PAGE, url: 'edgistify.com', title: 'The full homepage', w: 1280, h: SIZE[1280].full }) +
         '<div class="ew-full__txt"><h3>The redesigned homepage</h3><p>' + LEAD + '</p><p>' + HERO + '</p>' +

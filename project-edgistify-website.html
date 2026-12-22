@@ -7,19 +7,39 @@
 <title>Case Study — Gourav Sharma</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600&family=Noto+Serif:wght@500&display=swap" />
 <link rel="stylesheet" href="study.css?v=1" />
+<style>#approach .st-call { display: none; } /* same text is the first item under "Calls that shaped the redesign" */</style>
 </head>
 <body class="study" data-project="edgistify-website">
 <div id="app"></div>
 <script>window.PROJECT_KEY = "edgistify-website";</script>
 <script src="projects-data.js"></script>
-<script src="project-screens-edgistify.js?v=3"></script>
+<script src="project-screens-edgistify.js?v=4"></script>
 <script>
 window.STUDY_PAGE = {
   hero: function (P, S) {
     return S.stage(S.browser({ src: 'edgistify-site/home.html', url: 'edgistify.com', title: 'Edgistify homepage', w: 1280, h: 800 }));
   },
+  story: ['goals', 'findings', 'tested', 'outcomes', 'measures'],
+  visuals: {
+    approach: function (P, S) {
+      return S.compare({
+        title: 'What changed on the page',
+        before: { title: 'The old site', rows: [
+          { label: 'Identity', steps: ['One flat green, one weight of text'] },
+          { label: 'Services', steps: ['All read at the same level'] },
+          { label: 'Proof', steps: ['Nowhere near the top'] }
+        ] },
+        after: { title: 'The redesign', rows: [
+          { label: 'Identity', steps: ['Brand teal on a near-black canvas'] },
+          { label: 'Services', steps: ['Each its own card or tab with a hard number'] },
+          { label: 'Proof', steps: ['Right behind the hero'] }
+        ] }
+      });
+    }
+  },
+  blocks: [{ after: 'approach', id: 'system', label: 'Design system', title: 'Principles and system.', html: window.EDGISTIFY_SYSTEM }],
   screens: window.EDGISTIFY_SCREENS,
   tag: 'Redesigned homepage'
 };
