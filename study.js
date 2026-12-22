@@ -195,7 +195,7 @@
       var hard = point(/hardest|decision|the call/i), text = '', label = 'The hardest call';
       if (hard) text = hard.b;
       else if (P.ideation && P.ideation.tradeoff) { text = P.ideation.tradeoff; label = 'The tradeoff'; }
-      else if (P.validation && P.validation.changes && P.validation.changes.length) {
+      else if (!has('tested') && P.validation && P.validation.changes && P.validation.changes.length) {
         var c = P.validation.changes[0]; text = '<b>' + c.h + '.</b> ' + c.b; label = 'A decision that mattered';
       }
       if (text) h += '<aside class="st-call"><span class="st-call__lbl">' + label + '</span><div>' + text + '</div></aside>';
