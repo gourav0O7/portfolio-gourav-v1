@@ -92,7 +92,7 @@ export function scenes() {
 
   const c = $('#contact'), mail = $('a[href^="mailto"]', c), li = $('a[href*="linkedin"]', c);
   S.contact = [{
-    view: 'contact', aim: [0.6, 1.92, 0.86], fov: 44, at: 'left', cls: 'is-contact', name: 'Contact',
+    view: 'contact', aim: [0.5, 1.94, 0.86], fov: 44, at: 'left', cls: 'is-contact', name: 'Contact',
     html: `<h2 class="stage-t">${html('.outro-t', c)}</h2><p class="stage-p">${html('.lede', c)}</p><a class="stage-mail" href="${mail.href}">${mail.textContent.replace('@', '<wbr>@')}</a><p class="stage-links"><a href="${li.href}" target="_blank" rel="noopener">LinkedIn</a></p>`,
   }];
   return S;

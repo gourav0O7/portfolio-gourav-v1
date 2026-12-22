@@ -40,7 +40,7 @@ const VIEWS = {
   about: { pos: [1.72, 0.7, 1.8], yaw: 0, pitch: 8, lon: 104, lat: 72, gain: 1.15 },
   words: { pos: [1.75, 0.55, 1.15], yaw: 3, pitch: -2, lon: 104, lat: 72, gain: 1.25 },
   toolkit: { pos: [0.85, 0.55, 1.3], yaw: 10, pitch: -16, lon: 104, lat: 72, gain: 1.4 },
-  contact: { pos: [0.5, 1.15, 1.28], yaw: 8, pitch: -22, lon: 104, lat: 72, gain: 1.2 },
+  contact: { pos: [0.5, 1.15, 1.28], yaw: 8, pitch: -22, lon: 104, lat: 72, gain: 1.4, tint: [1.08, 1, 0.92] },
   nift: { pos: [-1.45, 0.3, 1.5], yaw: -38, pitch: -4, lon: 104, lat: 72, gain: 1.2 },
   paint: { pos: [-1.42, 0.72, 1.34], yaw: -32, pitch: -8, lon: 104, lat: 72, gain: 1.1 },
   player: { pos: [-1.06, 1.3, 1.24], yaw: -8, pitch: -26, lon: 104, lat: 72, gain: 1.4 },
@@ -140,7 +140,7 @@ const FS = /* glsl */`
         else if (r > 0.054) { c *= 1.0 + 0.16 * sin(an * 2.0 + r * 30.0) * smoothstep(0.054, 0.08, r); c += smoothstep(0.9992, 1.0, sin(an * 3.0 + r * 70.0)) * 0.05; }
       }
     }
-    float m = smoothstep(0.02, 0.2, texture2D(uMask, vUv).r);
+    float m = smoothstep(0.35, 0.65, texture2D(uMask, vUv).r);
     if (m > 0.0) {
       vec2 a = (onScreen(uMon[0], uMon[1]) - 0.5) * 0.985 + 0.5, b = (onScreen(uTel[0], uTel[1]) - 0.5) * 0.99 + 0.5;   // a hair oversize, so none of the rendered picture shows round the edge
       if (inside(a) > 0.5) c = mix(c, mix(texture2D(uShotA, a).rgb, texture2D(uShotB, a).rgb, uMix) * (uRec > 0.0 ? 0.12 : 0.92), m);

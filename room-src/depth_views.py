@@ -28,7 +28,7 @@ for n, v in V.items():
         for i in range(W + 1):
             r = ray(v, math.radians(-v['lon'] / 2 + v['lon'] * i / W), la); loc = T.ray_cast(o, r)[0]; d[j, i] = min(9, (loc - o).length if loc else 9)
     q = (d * 6000).astype(np.uint16); Image.fromarray(np.dstack([q >> 8, q & 255, q * 0]).astype(np.uint8)).save(f'{out}/{n}-depth.png')
-    w, h = int(v['lon'] * v['ppd'] / 3), int(v['lat'] * v['ppd'] / 3); m = np.zeros((h, w), np.uint8)
+    MS = 1.5 if n == 'words' else 3; w, h = int(v['lon'] * v['ppd'] / MS), int(v['lat'] * v['ppd'] / MS); m = np.zeros((h, w), np.uint8)
     for val, (c, sw, sh) in SCREENS.items():
         px = []
         for a in (-.5, .5):

@@ -428,7 +428,7 @@ def plant(loc, n, H, m, size, pot=.15):
             w = (math.sin(math.pi * min(1, v * 1.02) ** .62)) * .5 * (1 - .06 * abs(math.sin(v * 16)) * (abs(u - .5) * 2)); x = (u - .5) * w * s
             return (x - (u - .5), -.0 + s * d * .32 * v ** 2 * -1 - abs(u - .5) * w * s * -.1, v * s * (1 - .15 * v) - (v - .5))
         grid(1, 1, 14, 24, lf, m, p3, (R(-52 - 20 * t * -1), 0, a - R(90) + R(180)), parent=g, thick=.0012)
-plant((2.42, 1.66, 0), 58, .98, M['leaf'], .19, .17); plant((-2.56, 1.02, 2.2), 11, .22, M['leaf2'], .11, .055); plant((2.66, .95, .92), 9, .2, M['leaf2'], .1, .05)
+exec(open(os.path.dirname(os.path.abspath(__file__)) + '/plant.py').read()); rubber_plant((2.47, 1.64, 0)); plant((-2.56, 1.02, 2.2), 11, .22, M['leaf2'], .11, .055); plant((2.66, .95, .92), 9, .2, M['leaf2'], .1, .05)
 PL = (.7, -.55, 2.3)
 tube([(PL[0], PL[1], 2.75), (PL[0], PL[1], 2.5)], .0025, M['black'], kind='POLY')
 rib = []
