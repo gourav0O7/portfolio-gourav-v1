@@ -47,15 +47,18 @@
   var page = window.STUDY_PAGE = window.STUDY_PAGE || {};
   page.tag = '7 live screens. Click any screen to use it.';
   page.screens = function (P, S) {
-    return '<style>' + css + '</style>' + S.stage('<div class="ab">' + card(S, 'pages') +
-      '<div class="ab-two">' + ['theme', 'brand', 'set', 'apps', 'push', 'link'].map(function (k) { return card(S, k); }).join('') + '</div></div>');
+    return '<style>' + css + '</style>' + '<div class="p-screens"><div class="p-screens__group"><div class="ab">' + card(S, 'pages') +
+      '<div class="ab-two">' + ['theme', 'brand', 'set', 'apps', 'push', 'link'].map(function (k) { return card(S, k); }).join('') + '</div></div></div></div>';
   };
 
+  // p-screens__group is what case-gate.js seals while the case is locked.
   // Wide windows open the screen in a dialog; small ones follow the link.
   var lb;
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('.ab-open');
-    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || window.innerWidth < 1260 || !window.HTMLDialogElement) return;
+    if (!a) return;
+    if (window.caseGateLocked && window.caseGateLocked()) { e.preventDefault(); window.caseGatePrompt(); return; }
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || window.innerWidth < 1260 || !window.HTMLDialogElement) return;
     e.preventDefault();
     if (!lb) {
       lb = document.createElement('dialog');
