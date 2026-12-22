@@ -1,22 +1,24 @@
 // =============================================================================
 //  room.js — the homepage: Gourav's room, seen from inside
 //
-//  The room is modelled and lit in Blender (room-src/) and rendered from eight
+//  The room is modelled and lit in Blender (room-src/) and rendered from thirteen
 //  spots as wide panoramas with a distance map each. Here every panorama is
 //  pushed back out to its real distances, so the picture has depth: the camera
 //  can move, look around and walk from one spot to the next. The monitor and
 //  the TV are live.
 //
 //    monitor + pinned work → Work          photo wall → About
-//    die-cast shelf        → Off the clock TV         → References
-//    yellow trolley        → Toolkit       telephone  → Contact
-//    dress form + degree   → NIFT
+//    TV → References                       yellow trolley → Toolkit
+//    dress form + degree → NIFT            telephone → Contact
+//    shelf, shoes, watches, racket, dog → Off the clock
 //
-//  The text lives in the DOM ([data-room] sections) and opens in the drawer.
+//  Walking up to something opens its scene in stage.js: words over the room and
+//  a camera aim per beat. The text itself lives in index.html ([data-room]).
 //  Without WebGL or with reduced motion, html.no-room shows a plain page.
 //  Units are metres in the room's own axes: x right, y into the room, z up.
 // =============================================================================
 import * as THREE from 'three';
+import { createStage, projects } from './stage.js?v=1';
 
 const canvas = document.querySelector('[data-room-canvas]');
 const root = document.documentElement;
@@ -27,7 +29,7 @@ const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k *
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = src; });
 
-/* ---------- the eight renders (same numbers as room-src/views.json) ---------- */
+/* ---------- the thirteen renders (same numbers as room-src/views.json) ---------- */
 const VIEWS = {
   home: { pos: [0.3, -1.45, 1.42], yaw: -6, pitch: -2, lon: 200, lat: 98, gain: 1.12 },
   work: { pos: [-0.33, 0.85, 1.3], yaw: 0, pitch: 4, lon: 104, lat: 72 },
@@ -37,21 +39,26 @@ const VIEWS = {
   toolkit: { pos: [0.85, 0.55, 1.3], yaw: 10, pitch: -16, lon: 104, lat: 72, gain: 1.4 },
   contact: { pos: [0.5, 1.15, 1.28], yaw: 8, pitch: -22, lon: 104, lat: 72, gain: 1.2 },
   nift: { pos: [-1.5, 0.45, 1.55], yaw: -24, pitch: 0, lon: 104, lat: 72, gain: 1.4 },
+  shoes: { pos: [-1.72, 0.62, 1.3], yaw: -90, pitch: -2, lon: 104, lat: 72 },
+  watch: { pos: [-1.98, 0.6, 1.66], yaw: -90, pitch: -6, lon: 104, lat: 60 },
+  e30: { pos: [-1.86, -0.12, 2.4], yaw: -90, pitch: -6, lon: 104, lat: 60 },
+  shuttle: { pos: [1.42, 0.72, 0.8], yaw: 8, pitch: -18, lon: 104, lat: 72, gain: 1.15 },
+  dog: { pos: [-0.5, 0, 0.72], yaw: -24, pitch: -12, lon: 104, lat: 72, gain: 1.1 },
 };
-/* what each object is called, where it stands (two corners), and where to aim once there */
+/* what each object is called and where it stands (two corners); `beat` opens a scene part-way in */
 const THINGS = {
-  work:    { label: 'Work', hint: 'Monitor · 13 projects', boxes: [[-0.72, 2.0, 0.72, 0.1, 2.3, 1.32], [-1.72, 2.3, 1.28, 1.14, 2.45, 2.68]], aim: [-0.33, 2.13, 1.2], fov: 52 },
-  about:   { label: 'About', hint: 'Photo wall · who I am', boxes: [[1.2, 2.3, 1.36, 2.56, 2.45, 2.6]], aim: [1.8, 2.4, 1.92], fov: 54 },
-  off:     { label: 'Off the clock', hint: 'Shelf · die-cast cars', boxes: [[-2.75, -1.38, 0.02, -2.42, 1.28, 2.36]], aim: [-2.58, -0.05, 1.22], fov: 62 },
-  words:   { label: 'References', hint: 'TV · what people say', boxes: [[1.22, 2.1, 0.5, 2.44, 2.3, 1.3]], aim: [1.8, 2.23, 0.98], fov: 50 },
-  toolkit: { label: 'Toolkit', hint: 'Trolley · skills and résumé', boxes: [[0.78, 1.42, 0.02, 1.27, 1.84, 1.0]], aim: [1.02, 1.62, 0.66], fov: 54 },
-  contact: { label: 'Contact', hint: 'Telephone · say hello', boxes: [[0.42, 1.7, 0.74, 0.78, 2.1, 0.98]], aim: [0.6, 1.92, 0.86], fov: 46 },
-  nift:    { label: 'NIFT Kolkata', hint: 'Dress form · the college years', boxes: [[-2.5, 1.6, 0, -1.78, 2.2, 1.66], [-2.44, 2.3, 1.96, -1.9, 2.45, 2.36]], aim: [-2.18, 2.1, 1.5], fov: 56 },
+  work:    { label: 'Work', hint: 'Monitor · 13 projects', boxes: [[-0.72, 2.0, 0.72, 0.1, 2.3, 1.32], [-1.72, 2.3, 1.28, 1.14, 2.45, 2.68]] },
+  about:   { label: 'About', hint: 'Photo wall · who I am', boxes: [[1.2, 2.3, 1.36, 2.56, 2.45, 2.6]] },
+  off:     { label: 'Off the clock', hint: 'Shelf · die-cast cars', boxes: [[-2.75, -1.38, 0.02, -2.42, -0.04, 2.42], [-2.75, -0.04, 0.02, -2.42, 1.28, 1.07]] },
+  nikes:   { label: 'Nikes', hint: 'Shelf · off the clock', beat: ['off', 'nikes'], boxes: [[-2.75, -0.03, 1.08, -2.4, 1.26, 1.5]] },
+  seikos:  { label: 'Seikos', hint: 'Shelf · off the clock', beat: ['off', 'seikos'], boxes: [[-2.75, -0.03, 1.51, -2.4, 1.26, 1.74]] },
+  badminton: { label: 'Badminton', hint: 'Racket · off the clock', beat: ['off', 'badminton'], boxes: [[1.4, 1.5, 0, 1.86, 1.93, 0.68]] },
+  dog:     { label: 'Good boy', hint: 'Golden retriever', beat: ['off', 'dog'], boxes: [[-1.2, 0.7, 0, -0.72, 1.35, 0.72]] },
+  words:   { label: 'References', hint: 'TV · what people say', boxes: [[1.22, 2.1, 0.5, 2.44, 2.3, 1.3]] },
+  toolkit: { label: 'Toolkit', hint: 'Trolley · skills and résumé', boxes: [[0.78, 1.42, 0.02, 1.27, 1.84, 1.0]] },
+  contact: { label: 'Contact', hint: 'Telephone · say hello', boxes: [[0.42, 1.7, 0.74, 0.78, 2.1, 0.98]] },
+  nift:    { label: 'NIFT Kolkata', hint: 'Dress form · the college years', boxes: [[-2.5, 1.6, 0, -1.78, 2.2, 1.66], [-2.44, 2.3, 1.96, -1.9, 2.45, 2.36]] },
 };
-const SHOTS = [
-  { src: 'demand', name: 'Demand\nforecasting' }, { src: 'payment', name: 'Dual\npayment', tall: 1 }, { src: 'ds', name: 'Omniful design\nsystem' },
-  { src: 'otp', name: 'Bulk OTP', tall: 1 }, { src: 'bisleri', name: 'Route\noptimization', tall: 1 },
-];
 const MONITOR = [-0.33, 2.1282, 1.089, 0.606, 0.342], TV = [1.84, 2.2115, 0.932, 1.096, 0.6165];   // centre x y z, width, height
 
 /* ---------- shaders ---------- */
@@ -77,9 +84,9 @@ const FS = /* glsl */`
   float boxed(vec3 lo, vec3 hi) { vec3 q = max(lo - vP, vP - hi); return 1.0 - smoothstep(-0.02, 0.05, max(q.x, max(q.y, q.z))); }
   void main() {
     vec3 c = 1.0 - pow(1.0 - texture2D(uMap, vUv).rgb, vec3(uGain));       // open the exposure a little in the darker corners
-    float m = smoothstep(0.12, 0.45, texture2D(uMask, vUv).r);
+    float m = smoothstep(0.02, 0.2, texture2D(uMask, vUv).r);
     if (m > 0.0) {
-      vec2 a = onScreen(uMon[0], uMon[1]), b = onScreen(uTel[0], uTel[1]);
+      vec2 a = (onScreen(uMon[0], uMon[1]) - 0.5) * 0.985 + 0.5, b = (onScreen(uTel[0], uTel[1]) - 0.5) * 0.99 + 0.5;   // a hair oversize, so none of the rendered picture shows round the edge
       if (inside(a) > 0.5) c = mix(c, mix(texture2D(uShotA, a).rgb, texture2D(uShotB, a).rgb, uMix) * 0.92, m);
       else if (inside(b) > 0.5 && uHasTV > 0.5) {
         vec3 v = texture2D(uTV, vec2(b.y, 1.0 - b.x)).rgb;      // the reel is stored on its side
@@ -111,13 +118,19 @@ async function init() {
     if (mips) t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return t;
   };
-  function screenCard(img, s) {               // what the monitor shows: the real screen, and its name for the phone ones
-    const c = document.createElement('canvas'); c.width = 1212; c.height = 684; const g = c.getContext('2d');
-    if (!s.tall) { const k = Math.max(1212 / img.width, 684 / img.height); g.drawImage(img, 0, 0, img.width * k, img.height * k); return c; }
-    g.fillStyle = '#141114'; g.fillRect(0, 0, 1212, 684);
-    const h = 600, w = h * img.width / img.height; g.save(); g.beginPath(); g.roundRect ? g.roundRect(850, 42, w, h, 26) : g.rect(850, 42, w, h); g.clip(); g.drawImage(img, 850, 42, w, h); g.restore();
-    g.fillStyle = '#ffd21f'; g.font = '900 104px "Archivo", sans-serif'; g.textBaseline = 'top';
-    s.name.split('\n').forEach((t, i) => g.fillText(t, 70, 230 + i * 104));
+  function screenCard(img, p) {                // what the monitor shows: the real screen, or the project's name when there is none to show
+    const c = document.createElement('canvas'); c.width = 1212; c.height = 684; const g = c.getContext('2d'), tall = img && img.height > img.width;
+    if (img && !tall) { const k = Math.max(1212 / img.width, 684 / img.height); g.drawImage(img, 0, 0, img.width * k, img.height * k); return c; }
+    const on = !!p.href; g.fillStyle = tall ? '#141114' : on ? '#ffd21f' : '#1c1617'; g.fillRect(0, 0, 1212, 684);
+    if (tall) { const h = 600, w = h * img.width / img.height; g.save(); g.beginPath(); g.roundRect ? g.roundRect(850, 42, w, h, 26) : g.rect(850, 42, w, h); g.clip(); g.drawImage(img, 850, 42, w, h); g.restore(); }
+    const room = tall ? 720 : 1080, lines = []; let px = 132;
+    g.fillStyle = tall ? '#ffd21f' : on ? '#171214' : '#f2f0ea'; g.textBaseline = 'alphabetic';
+    for (;; px -= 6) {                         // largest size at which every line fits
+      g.font = `900 ${px}px "Archivo", sans-serif`; lines.length = 0; let l = '';
+      p.name.split(' ').forEach((w) => { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > room && l) { lines.push(l); l = w; } else l = t; }); lines.push(l);
+      if (px < 60 || (lines.length <= 4 && lines.every((t) => g.measureText(t).width <= room))) break;
+    }
+    lines.forEach((t, i) => g.fillText(t, 66, 684 - 62 - (lines.length - 1 - i) * px * 0.94));
     return c;
   }
   const black = tex(Object.assign(document.createElement('canvas'), { width: 4, height: 4 }));
@@ -179,32 +192,32 @@ async function init() {
   /*  camera: one place to stand per object, plus the middle of the room       */
   /* ------------------------------------------------------------------------ */
   const portrait = () => innerWidth / innerHeight < 0.8;
-  function stand(name) {
-    const v = VIEWS[name], t = THINGS[name];
-    if (!t) return { pos: v.pos.slice(), yaw: v.yaw, pitch: portrait() ? -3 : -4, fov: portrait() ? 66 : 58 };
-    const d = t.aim.map((a, i) => a - v.pos[i]);
-    return { pos: v.pos.slice(), yaw: Math.atan2(d[0], d[1]) / RAD, pitch: Math.atan2(d[2], Math.hypot(d[0], d[1])) / RAD, fov: portrait() ? Math.min(74, t.fov * 1.25) : t.fov };
+  function stand(name, b) {                    // a render to stand in, and (for a beat) where to look from there
+    const v = VIEWS[name];
+    if (!b) return { pos: v.pos.slice(), yaw: portrait() ? -16 : v.yaw, pitch: portrait() ? -12 : -9.5, fov: portrait() ? 66 : 58 };
+    const d = b.aim.map((a, i) => a - v.pos[i]);
+    return { pos: v.pos.slice(), yaw: Math.atan2(d[0], d[1]) / RAD, pitch: Math.atan2(d[2], Math.hypot(d[0], d[1])) / RAD, fov: portrait() ? Math.min(72, b.fov * 1.55) : b.fov };
   }
   const cur = stand('home');
-  let from = null, to = cur, t0 = 0, dur = 1, active = 'home', prev = 'home';
+  let from = null, to = cur, t0 = 0, dur = 1, active = 'home', prev = 'home', beat = null, zoom = 0;
   const look = { x: 0, y: 0, vx: 0, vy: 0 };          // where the visitor has dragged to, in degrees from the spot's own aim
-  function fly(name) {
-    if (name === active) { look.back = 1; return; }
+  function fly(name, b) {
+    const id = ++want;
     load(name).then(() => {
-      if (want !== name) return;
+      if (want !== id) return;
       from = { pos: cur.pos.slice(), yaw: cur.yaw + look.x, pitch: cur.pitch + look.y, fov: cur.fov };
       look.x = look.y = look.vx = look.vy = 0; look.back = 0;
-      to = stand(name); t0 = performance.now(); prev = active; active = name;
-      dur = reduce ? 1 : prev === 'home' || name === 'home' ? 1700 : 1500;
+      const same = name === active; beat = b || null;
+      to = stand(name, b); t0 = performance.now(); if (!same) { prev = active; active = name; } else if (spots[name].alpha < 1) spots[name].alpha = 1;
+      dissolve = !same; dur = reduce ? 1 : same ? 1100 : prev === 'home' || name === 'home' ? 1700 : 1500;
       for (const k in spots) if (k !== prev && k !== name) spots[k].alpha = 0;
     }).catch((e) => console.warn('room view missing', e));
   }
-  let want = 'home';
-  function go(name) { want = name; root.classList.toggle('room-near', name !== 'home'); mark(name); fly(name); }
+  let want = 0, dissolve = false;
 
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight;
-    if (!from) Object.assign(cur, stand(active));
+    if (!from) Object.assign(cur, stand(active, beat));
   }
   addEventListener('resize', resize);
 
@@ -229,7 +242,8 @@ async function init() {
     const click = drag && moved < 9; drop();
     if (!click) return;
     setNdc(e); const k = pick();
-    if (k && k !== openKey) activate(k); else if (!k && active !== 'home') close();
+    if (stage.key === 'work' && k === 'work') { if (stage.beat.href) stage.el.querySelector('[data-dive]').click(); }
+    else if (k) activate(k);
   });
 
   /* ---- what is under the pointer ---- */
@@ -240,7 +254,7 @@ async function init() {
   addEventListener('pointermove', (e) => {
     setNdc(e); ptr.tx = ndc.x; ptr.ty = ndc.y;
     if (e.target !== canvas || e.pointerType === 'touch') ndc.set(9, 9);
-    if (tag) tag.style.transform = `translate(${Math.min(e.clientX + 20, innerWidth - 220)}px, ${Math.min(e.clientY + 18, innerHeight - 70)}px)`;
+    if (tag) tag.style.transform = `translate(${Math.min(e.clientX + 20, innerWidth - 230)}px, ${Math.min(e.clientY + 18, innerHeight - 70)}px)`;
   });
   document.addEventListener('pointerleave', () => ndc.set(9, 9));
   function pick() {
@@ -260,7 +274,7 @@ async function init() {
       for (let i = 0; i < 2; i++) { const b = t.boxes[i] || t.boxes[0]; shared.uLo.value[i].set(b[0], b[1], b[2]); shared.uHi.value[i].set(b[3], b[4], b[5]); }
       if (tag) tag.innerHTML = `<b>${t.label}</b><span>${t.hint}</span>`;
     }
-    if (tag) tag.classList.toggle('is-on', !!k && !navHover && !openKey);
+    if (tag) tag.classList.toggle('is-on', !!k && !navHover && !(stage.key === 'work' && k === 'work'));
     buttons.forEach((b) => b.classList.toggle('is-hot', b.dataset.go === k));
   }
   buttons.forEach((b) => {
@@ -268,50 +282,46 @@ async function init() {
     b.addEventListener('mouseleave', () => { navHover = null; });
   });
 
-  /* ---- drawer: borrows the page's own section, and gives it back ---- */
-  const drawer = document.querySelector('.room-drawer'), body = drawer.querySelector('.room-drawer__body'), closeBtn = drawer.querySelector('.room-drawer__close');
-  const slots = new Map(); let openKey = null, opener = null;
-  function putBack() {
-    const sec = openKey && document.querySelector(`[data-room="${openKey}"]`), h = slots.get(openKey);
-    if (sec && h) h.parent.insertBefore(sec, h.next);
-    openKey = null;
-  }
-  function activate(key) {
-    if (!THINGS[key]) { close(); return; }
-    const sec = document.querySelector(`[data-room="${key}"]`);
-    if (!openKey) opener = document.activeElement;
-    putBack(); sweep = 0; go(key);
-    slots.set(key, { parent: sec.parentNode, next: sec.nextSibling }); body.appendChild(sec);
-    sec.querySelectorAll('.reveal').forEach((r) => r.classList.add('in'));
-    body.scrollTop = 0; openKey = key; drawer.inert = false;
-    drawer.classList.add('is-open'); root.classList.add('room-open');
-    drawer.querySelector('.room-drawer__k').textContent = THINGS[key].hint.split(' · ')[0];
-    history.replaceState(null, '', '#' + key);
-    setTimeout(() => closeBtn.focus({ preventScroll: true }), 60);
+  /* ---- walking up to something: stage.js sets the words, this moves the camera ---- */
+  const stage = createStage({
+    onBeat(key, b, i) {
+      sweep = 0; root.classList.add('room-near', 'room-open'); mark(key); fly(b.view, b);
+      if (b.shot != null) showShot(b.shot);
+      history.replaceState(null, '', '#' + (b.id || key));
+      const n = stage && stage.S[key][i + 1]; if (n) load(n.view).catch(() => {});
+    },
+    onClose: () => close(),
+    onDive(href) {                              // into the monitor, then on to the case study
+      if (reduce) { location.href = href; return; }
+      zoom = 0.0001; setTimeout(() => { location.href = href; }, 820);
+    },
+  });
+  addEventListener('pageshow', (e) => { if (e.persisted) { zoom = 0; stage.undive(); } });
+  function activate(k) {                      // an object, a beat's own name, or an old link
+    const t = THINGS[k], at = stage.find(t && t.beat ? t.beat[1] : k); if (!at) { close(); return; }
+    if (stage.key === at[0] && stage.i === at[1]) { look.back = 1; return; }
+    const fresh = !stage.key; stage.show(...at); if (fresh) setTimeout(stage.focus, 60);
   }
   function close() {
-    if (openKey) {
-      putBack(); drawer.classList.remove('is-open'); drawer.inert = true; root.classList.remove('room-open'); history.replaceState(null, '', location.pathname);
-      if (opener && opener.focus) opener.focus({ preventScroll: true });
-    }
-    go('home');
+    if (stage.key) { stage.hide(); root.classList.remove('room-open'); history.replaceState(null, '', location.pathname); }
+    zoom = 0; root.classList.remove('room-near'); mark('home'); if (active !== 'home' || from) fly('home'); else look.back = 1;
   }
-  drawer.inert = true;
-  closeBtn.addEventListener('click', close);
-  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => activate(b.dataset.go)));
+  document.querySelectorAll('.room-places [data-go]').forEach((b) => b.addEventListener('click', () => activate(b.dataset.go)));
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();
-    if (openKey || /input|textarea/i.test(e.target.tagName)) return;
+    if (stage.key || /input|textarea/i.test(e.target.tagName)) return;
     if (e.key === 'ArrowLeft') { look.vx = -70; sweep = 0; } if (e.key === 'ArrowRight') { look.vx = 70; sweep = 0; }
   });
   const alias = { 'all-work': 'work', all: 'work', capabilities: 'toolkit' };
-  const keyOf = (h) => { const k = h.replace('#', ''); return THINGS[k] ? k : alias[k]; };
-  addEventListener('hashchange', () => { const k = keyOf(location.hash); if (k && k !== openKey) activate(k); });
+  const keyOf = (h) => { const k = h.replace('#', ''); return stage.find(k) ? k : alias[k]; };
+  addEventListener('hashchange', () => { const k = keyOf(location.hash); if (k) activate(k); });
 
   /* ------------------------------------------------------------------------ */
   /*  loop                                                                     */
   /* ------------------------------------------------------------------------ */
-  let last = performance.now(), born = 0, sweep = reduce ? 0 : 1, shift = 0, lift = 0, shotI = 0, shotT = 0;
+  let last = performance.now(), born = 0, sweep = reduce ? 0 : 1, shift = 0, lift = 0, shotA = 0, shotB = -1, shotK = 0, shotT = 0, ready = 0;
+  function showShot(i) { shotT = 0; if (i === (shotB >= 0 ? shotB : shotA) || !shots[i]) { wantShot = i; return; } if (shotB >= 0) { shotA = shotB; shared.uShotA.value = shots[shotA]; } shotB = i; shotK = 0; wantShot = i; shared.uShotB.value = shots[i]; shared.uMix.value = 0; }
+  let wantShot = 0;
   const lerp = (a, b, k) => a + (b - a) * k, damp = (r, dt) => (reduce ? 1 : 1 - Math.exp(-dt * r));
   function step(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
@@ -323,7 +333,7 @@ async function init() {
       const turn = ((to.yaw - from.yaw + 540) % 360) - 180;
       for (let i = 0; i < 3; i++) cur.pos[i] = lerp(from.pos[i], to.pos[i], e);
       cur.yaw = from.yaw + turn * e; cur.pitch = lerp(from.pitch, to.pitch, e); cur.fov = lerp(from.fov, to.fov, e);
-      spots[active].alpha = smooth(0.42, 0.78, k);
+      spots[active].alpha = dissolve ? smooth(0.42, 0.78, k) : 1;
       if (k >= 1) { from = null; Object.assign(cur, to); }
     } else if (spots[active] && spots[active].ok) spots[active].alpha = 1;
 
@@ -351,22 +361,23 @@ async function init() {
     camera.position.set(x, z, -y);
     camera.lookAt(x + Math.sin(yaw) * Math.cos(pitch), z + Math.sin(pitch), -(y + Math.cos(yaw) * Math.cos(pitch)));
     camera.fov = cur.fov; camera.aspect = innerWidth / innerHeight;
-    // keep the object clear of the open drawer
-    const wide = innerWidth > 860;
-    shift += ((wide && openKey ? 0.22 : 0) - shift) * damp(3.4, dt); lift += ((!wide && openKey ? 0.29 : 0) - lift) * damp(3.4, dt);
-    camera.setViewOffset(innerWidth, innerHeight, shift * innerWidth, lift * innerHeight, innerWidth, innerHeight);
+    // keep the object clear of the lettering, and push into the monitor on the way to a case study
+    const at = stage.key ? stage.beat.at : '', wide = innerWidth > 860;
+    shift += ((wide ? { left: -0.2, right: 0.2 }[at] || 0 : 0) - shift) * damp(3.4, dt); lift += ((!at ? 0 : wide ? (at === 'low' ? 0.13 : 0) : 0.2) - lift) * damp(3.4, dt);
+    if (zoom) { zoom = Math.min(1, zoom + dt / 0.8); const z = ease(zoom); camera.fov = lerp(cur.fov, 7, z); }
+    const q = 1 - ease(clamp(zoom)); camera.setViewOffset(innerWidth, innerHeight, shift * q * innerWidth, lift * q * innerHeight, innerWidth, innerHeight);
     camera.updateMatrixWorld();
 
-    setHover(from || drag || openKey ? null : navHover || pick());
-    glow += ((hovered && !openKey ? 1 : 0) - glow) * damp(9, dt); shared.uGlow.value = glow;
+    { let k = from || drag ? null : navHover || pick(); if (stage.key && k && k !== 'work' && (THINGS[k].beat ? THINGS[k].beat[1] === stage.beat.id : k === stage.key)) k = null; setHover(k); }
+    glow += ((hovered && !(stage.key === 'work' && hovered === 'work') ? 1 : 0) - glow) * damp(9, dt); shared.uGlow.value = glow;
 
-    // the monitor goes through the work
-    if (shots.length > 1) {
-      shotT += dt; const k = smooth(3.2, 3.8, shotT);
-      if (shotT >= 3.8) { shotT = 0; shotI = (shotI + 1) % shots.length; }
-      shared.uShotA.value = shots[shotI]; shared.uShotB.value = shots[(shotI + 1) % shots.length]; shared.uMix.value = shotT === 0 ? 0 : k;
-    }
+    // the monitor: whatever project is being read, or a slow run through the ones with screens
+    if (shotB >= 0) {
+      shotK = Math.min(1, shotK + dt / 0.45); shared.uMix.value = smooth(0, 1, shotK);
+      if (shotK >= 1) { shotA = shotB; shotB = -1; shared.uShotA.value = shots[shotA] || black; shared.uMix.value = 0; }
+    } else if (stage.key !== 'work' && ready > 1 && (shotT += dt) > 3.2) showShot((shotA + 1) % ready);
 
+    if (window.__room && window.__room.skip) return;      // tests step the clock without drawing
     renderer.clear();
     const order = ['home', from ? prev : null, active].filter((k, i, a) => k && a.indexOf(k) === i && spots[k] && spots[k].ok);
     for (const k of order) {
@@ -386,10 +397,16 @@ async function init() {
   born = last = performance.now(); mark('home'); requestAnimationFrame(loop);
   const first = keyOf(location.hash); if (first) activate(first);
   (document.fonts ? document.fonts.load('900 104px "Archivo"').catch(() => {}) : Promise.resolve()).then(async () => {
-    for (const s of SHOTS) { try { shots.push(tex(screenCard(await loadImage(`assets/cinema/${s.src}.webp`), s), true)); if (shots.length === 1) shared.uShotA.value = shared.uShotB.value = shots[0]; } catch (e) {} }
-    for (const k of Object.keys(THINGS)) await load(k).catch(() => {});
+    const list = projects(), pics = list.filter((p) => p.img).length;
+    for (let i = 0; i < list.length; i++) {
+      const im = list[i].img ? await loadImage(list[i].img).catch(() => null) : null;
+      shots[i] = tex(screenCard(im, list[i]), true); if (i < pics) ready = i + 1;
+      if (!i) shared.uShotA.value = shared.uShotB.value = shots[0];
+      if (i && i === wantShot && stage.key === 'work') showShot(i);
+    }
+    for (const k of Object.keys(VIEWS)) await load(k).catch(() => {});
   });
-  window.__room = { activate, close, look, step, get active() { return active; }, get moving() { return !!from; }, spots, camera, shared };      // for tests
+  window.__room = { stage, activate, close, look, step, get active() { return active; }, get moving() { return !!from; }, spots, camera, shared };      // for tests
 }
 
 /* index.html decides room or plain page in <head>; this only handles failure */

@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
 <link rel="stylesheet" href="site.css?v=5" />
 <link rel="stylesheet" href="home.css?v=4" />
-<link rel="stylesheet" href="room.css?v=2" />
+<link rel="stylesheet" href="room.css?v=3" />
 <script>
 /* 3D room by default; plain page with no JS, no WebGL, reduced motion, or by choice (List view) */
 (function (d) {
@@ -52,13 +52,18 @@
     <button type="button" data-go="nift">NIFT Kolkata<span>Dress form</span></button>
     <button type="button" data-go="contact">Contact<span>Telephone</span></button>
   </nav>
-  <p class="room-hint" aria-hidden="true">Drag to look around</p>
+  <p class="room-hint" aria-hidden="true">Drag to look around<span>, scroll to walk</span></p>
   <button type="button" class="room-listview" onclick="switchView()"><span class="v-list">List view</span><span class="v-room">Enter the 3D room</span></button>
   <div class="room-tag" aria-hidden="true"></div>
-  <aside class="room-drawer" aria-label="Section">
-    <div class="room-drawer__bar"><span class="room-drawer__k"></span><button type="button" class="room-drawer__close" aria-label="Close and go back to the room">Back to room <span>Esc</span></button></div>
-    <div class="room-drawer__body"></div>
-  </aside>
+  <!-- stage.js: the words are set straight over the room, one beat at a time -->
+  <div class="room-stage" aria-label="In the room">
+    <div class="stage-words" aria-live="polite"></div>
+    <div class="stage-bar">
+      <button type="button" class="stage-back">Back to the room <span>Esc</span></button>
+      <div class="stage-ticks"></div>
+      <button type="button" class="stage-next"><span>Next</span> <b></b></button>
+    </div>
+  </div>
   <div class="room-load" role="status"><p>Turning the lights on</p><i></i></div>
 </div>
 
@@ -177,9 +182,13 @@
     <h2 class="h2 reveal">When I'm not<br /><em>shipping pixels.</em></h2>
     <figure class="off-photo reveal"><img src="assets/hotwheels-bw.webp" alt="A shelf of Hot Wheels die-cast cars" loading="lazy" /><figcaption>The whole haul — and the co-pilot</figcaption></figure>
     <div class="off-list">
-      <div class="reveal"><span class="off__k">01 · Scale 1:64</span><h3>Hot Wheels collector.</h3><p>A small shelf of die-cast I've been hunting since I was a kid — JDM legends, vintage muscle, and the occasional weird concept build. Casting numbers, paint variants, the whole nerd ritual.</p></div>
-      <div class="reveal"><span class="off__k">02 · Broadcast</span><h3>Cars on social.</h3><p>When I'm not designing software, I'm posting about cars — design DNA, silhouettes, history, why a shape lasts. Slowly building a corner of the internet around it.</p><p class="off-links"><a href="https://www.instagram.com/drivenbygourav/" target="_blank" rel="noopener">Instagram ↗</a><a href="https://youtube.com/@drivenbygourav" target="_blank" rel="noopener">YouTube ↗</a></p></div>
-      <div class="reveal"><span class="off__k">03 · BMW M3 E30</span><h3>The shape that started it.</h3><p>Boxflares, the DTM stance, that razor greenhouse — the E30 M3 is half the reason the shelf exists.</p></div>
+      <div class="reveal" data-item="cars"><span class="off__k">01 · Scale 1:64</span><h3>Hot Wheels collector.</h3><p>A small shelf of die-cast I've been hunting since I was a kid — JDM legends, vintage muscle, and the occasional weird concept build. Casting numbers, paint variants, the whole nerd ritual.</p></div>
+      <div class="reveal" data-item="social"><span class="off__k">02 · Broadcast</span><h3>Cars on social.</h3><p>When I'm not designing software, I'm posting about cars — design DNA, silhouettes, history, why a shape lasts. Slowly building a corner of the internet around it.</p><p class="off-links"><a href="https://www.instagram.com/drivenbygourav/" target="_blank" rel="noopener">Instagram ↗</a><a href="https://youtube.com/@drivenbygourav" target="_blank" rel="noopener">YouTube ↗</a></p></div>
+      <div class="reveal" data-item="e30"><span class="off__k">03 · BMW M3 E30</span><h3>The shape that started it.</h3><p>Boxflares, the DTM stance, that razor greenhouse — the E30 M3 is half the reason the shelf exists.</p></div>
+      <div class="reveal" data-item="nikes"><span class="off__k">04 · Nike</span><h3>The other garage.</h3><p>Nikes get the same shelf as the cars, and the same treatment: parked side on, so you can read the silhouette.</p></div>
+      <div class="reveal" data-item="seikos"><span class="off__k">05 · Seiko</span><h3>Small faces, big lessons.</h3><p>A dial has one job: tell you something in half a second, in any light. My Seikos do it better than most dashboards.</p></div>
+      <div class="reveal" data-item="badminton"><span class="off__k">06 · Badminton</span><h3>Best of three?</h3><p>When the screen has had enough of me, the racket comes out.</p></div>
+      <div class="reveal" data-item="dog"><span class="off__k">07 · Golden retriever</span><h3>Good boy.</h3><p>Sits by the desk through every deadline. Accepts feedback only in the form of treats.</p></div>
     </div>
   </div>
 </section>
@@ -275,6 +284,6 @@
 
 <div data-site-foot></div>
 <script src="site.js?v=4"></script>
-<script type="module" src="room.js?v=2" onerror="roomFail()"></script>
+<script type="module" src="room.js?v=3" onerror="roomFail()"></script>
 </body>
 </html>

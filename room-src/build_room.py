@@ -339,10 +339,18 @@ def put(c, loc, ang, L, p=None):
     if p is not None:
         for i in c[1]: o.material_slots[i].link = 'OBJECT'; o.material_slots[i].material = p
     return o
+PR = dict(globals()); exec(open(os.path.dirname(os.path.abspath(__file__)) + '/props.py').read(), PR)       # his own things: shoes, watches, badminton, the dog (kept in their own namespace)
+shoe, watch, shuttle, racket, dog, SHOES, WATCHES = (PR[k] for k in ('shoe', 'watch', 'shuttle', 'racket', 'dog', 'SHOES', 'WATCHES'))
 n = 0
 for li, z in enumerate(levels):
     for side in (0, 1):
         a = SY0 + .03 + side * (SY1 - SY0) / 2; b = a + (SY1 - SY0) / 2 - .05
+        if side and li in (3, 4):                                        # Nikes, side on, three to a shelf
+            for k in range(3): shoe(*SHOES[(li - 3) * 3 + k], (-2.572, .09 + k * .39, z + .011), R(86 + k * 3))
+            continue
+        if side and li == 5:                                             # Seikos at eye level
+            for k, w_ in enumerate(WATCHES): watch(w_[0], w_[1], w_[2], (-2.53, .2 + k * .16, z + .011), R(90 + (k - 2.5) * 3), 'steel', w_[3], scale=1.25)
+            continue
         if (li, side) in ((1, 1), (4, 0), (6, 1)):                       # books instead of cars
             y = a + .02
             while y < b - {1: .32, 4: .3, 6: .5}[li]:
@@ -387,6 +395,8 @@ for k in range(5): box(.3, .22, .012 + .004 * (k % 2), M[['paper', 'navy', 'pape
 for k in range(5): cyl(.02, .56, M['paper'], (-.13 + k * .055, .05 - .03 * (k % 2), .43), (R(-4 + 2 * k), R(3 - k), 0), parent=T) if k > 9 else None
 for k in range(4): box(.085, .24, .06, M[['card', 'white', 'card', 'pink'][k]], (-.14 + k * .093, 0, .195), bev=.003, parent=T)
 
+racket((1.56, 1.7, .012), (R(-21), R(5), R(8)), 1); shuttle((1.76, 1.62, .034), (R(68), 0, R(40)), 1); shuttle((.27, 1.78, TOP + .001), (0, 0, 0), 1)
+dog((-.95, .95, .0), R(27), 1.08, look=(3, 0, 5))
 # ================================================================ sofa under the window, throw, cushions
 S = empty((2.2, .3, 0), (0, 0, R(-90)))         # local x along the wall (y), local -y into the room
 def soft(sx, sy, sz, m, loc, rot=(0, 0, 0), puff=.5, wr=.006, parent=None):
@@ -464,6 +474,10 @@ def point(loc, power, color, r=.05):
     l = bpy.data.lights.new('p', 'POINT'); l.energy = power; l.color = srgb(color)[:3]; l.shadow_soft_size = r; o = bpy.data.objects.new('p', l); col.objects.link(o); o.location = loc; o.visible_camera = False; return o
 point((PL[0], PL[1], 2.06), 30, '#ffcf98', .2)
 sp = bpy.data.lights.new('s', 'SPOT'); sp.energy = 34; sp.color = srgb('#ffc889')[:3]; sp.spot_size = R(125); sp.spot_blend = .7; sp.shadow_soft_size = .03; so = bpy.data.objects.new('s', sp); col.objects.link(so); so.location = (-.7, 2.11, TOP + .46); so.rotation_euler = (R(12), R(-20), 0)
+area((-1.75, .62, 1.95), (-2.6, .62, 1.42), .9, .12, 5.5, '#ffe2bd')                      # picture light on the watches and shoes
+area((-1.9, -.45, 2.55), (-2.56, -.05, 2.26), .3, .3, 2.6, '#ffe2bd')                      # one for the big E30 on top of the shelf
+area((-.1, -.35, 1.75), (-.95, .95, .4), .5, .5, 13, '#ffdcb0')                          # and on the dog
+area((1.3, .9, 1.9), (1.6, 1.8, .3), .4, .4, 6, '#ffdcb0')                               # and on the racket corner
 w = bpy.data.worlds.new('w'); scn.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.02, .03, .06, 1)
 bpy.ops.file.pack_all() if False else None
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sys.argv[1]))
