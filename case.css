@@ -9,7 +9,11 @@
 .cs-hero { padding-top: clamp(28px, 4vw, 48px); }
 .cs-back { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 8px 14px 8px 10px; margin-left: -10px; border-radius: 999px; transition: background 0.2s, color 0.2s; }
 .cs-back:hover { background: var(--paper-2); color: var(--ink); }
-.cs-hero__meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: clamp(36px, 6vw, 72px); font-size: 14px; color: var(--muted); }
+.cs-pager { float: right; display: flex; gap: 22px; align-items: center; padding: 8px 0; font-size: 14px; color: var(--muted); }
+.cs-pager span { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+.cs-pager a:hover { color: var(--ink); }
+@media (max-width: 560px) { .cs-pager { float: none; justify-content: space-between; margin-top: 10px; border-top: 1px solid var(--rule); } }
+.cs-hero__meta { clear: both; display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: clamp(36px, 6vw, 72px); font-size: 14px; color: var(--muted); }
 .cs-hero__idx { font-family: var(--mono); color: var(--accent-ink); }
 .cs-hero__title { font-family: var(--serif); font-weight: 400; font-size: clamp(52px, 9vw, 132px); line-height: 0.92; letter-spacing: -0.02em; margin-top: 18px; max-width: 14ch; }
 .cs-hero__one { margin-top: 28px; font-size: clamp(19px, 1.9vw, 24px); max-width: 52ch; }

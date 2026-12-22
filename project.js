@@ -14,7 +14,16 @@
   if (!P || !root) { if (root) root.innerHTML = '<p style="padding:120px var(--gutter)">Project not found.</p>'; return; }
 
   document.title = P.title + ' · Gourav Sharma';
-  var nextP = window.PROJECTS[P.next];
+  // reading order: the published cases first (same order as the homepage), then the rest
+  var FILES = { 'omniful-ds': 'design-system-omniful' };
+  var ORDER = ['demand-forecasting', 'dual-payment', 'bulk-otp', 'route-optimization-bisleri', 'omniful-ds',
+    'app-builder-shopify', 'vehicle-maintenance', 'edgistify-website'];
+  var at = ORDER.indexOf(key), listed = at > -1;
+  function caseAt(i) { return ORDER[(i + ORDER.length) % ORDER.length]; }
+  function hrefOf(k) { return 'project-' + (FILES[k] || k) + '.html'; }
+  function two(n) { return ('0' + n).slice(-2); }
+  var nextKey = listed ? caseAt(at + 1) : ORDER[0];
+  var nextP = window.PROJECTS[nextKey];
 
   function esc(s){ return String(s == null ? '' : s); }
   function slot(id, attrs) {
@@ -118,7 +127,11 @@
   var hero =
     '<header class="cs-hero"><div class="wrap">' +
       '<a class="cs-back" href="index.html#work"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6"/></svg>All work</a>' +
-      '<div class="cs-hero__meta reveal"><span class="cs-hero__idx">Case ' + P.index + '</span><span>' + P.client + '</span><span>' + P.year + '</span></div>' +
+      (listed ? '<nav class="cs-pager" aria-label="Case studies">' +
+        '<a href="' + hrefOf(caseAt(at - 1)) + '" title="' + window.PROJECTS[caseAt(at - 1)].title + '">← Previous</a>' +
+        '<span>Case ' + two(at + 1) + ' / ' + two(ORDER.length) + '</span>' +
+        '<a href="' + hrefOf(nextKey) + '" title="' + nextP.title + '">Next →</a></nav>' : '') +
+      '<div class="cs-hero__meta reveal"><span>' + P.client + '</span><span>' + P.year + '</span></div>' +
       '<h1 class="cs-hero__title reveal">' + P.title + '</h1>' +
       '<p class="cs-hero__one lede reveal">' + P.one + '</p>' +
       '<dl class="cs-facts reveal">' +
@@ -230,8 +243,8 @@
 
   /* ---------- NEXT ---------- */
   var nextSec = nextP ?
-    '<section class="cs-next"><div class="wrap"><a class="cs-next__card reveal" data-tilt="3" href="project-' + P.next + '.html">' +
-      '<span class="label label--plain">Next case · ' + nextP.index + '</span>' +
+    '<section class="cs-next"><div class="wrap"><a class="cs-next__card reveal" data-tilt="3" href="' + hrefOf(nextKey) + '">' +
+      '<span class="label label--plain">Next case · ' + two(ORDER.indexOf(nextKey) + 1) + ' / ' + two(ORDER.length) + '</span>' +
       '<span class="cs-next__title">' + nextP.title + '</span>' +
       '<span class="cs-next__meta">' + nextP.client + '<span class="cs-next__go">' + arrowUR + '</span></span>' +
     '</a></div></section>' : '';

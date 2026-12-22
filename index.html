@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-room">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,112 +11,97 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
 <link rel="stylesheet" href="site.css?v=4" />
 <link rel="stylesheet" href="home.css?v=4" />
-<link rel="stylesheet" href="cinema.css?v=1" />
+<link rel="stylesheet" href="room.css?v=1" />
+<script>
+/* 3D room by default; plain page with no JS, no WebGL, reduced motion, or by choice (List view) */
+(function (d) {
+  var pick = null; try { pick = localStorage.getItem('gs-view'); } catch (e) {}
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (pick === 'room' || (pick !== 'list' && !calm)) { d.classList.remove('no-room'); d.classList.add('room-on'); }
+  window.roomFail = function () { d.classList.remove('room-on'); d.classList.add('no-room'); };
+  window.switchView = function () {
+    try { localStorage.setItem('gs-view', d.classList.contains('room-on') ? 'list' : 'room'); } catch (e) {}
+    location.href = location.pathname;
+  };
+})(document.documentElement);
+</script>
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
 </head>
-<body data-page="home">
-<canvas class="cine" data-cinema aria-hidden="true"></canvas>
-<div class="cine-vignette" aria-hidden="true"></div>
+<body data-page="home" class="room-page">
+<canvas class="room-canvas" data-room-canvas aria-hidden="true"></canvas>
 <div data-site-nav></div>
 
-<main>
-
-<!-- ===== The journey: one WebGL scene, driven by scroll (cinema.js) =====
-     The tall .journey gives the scroll distance; .stage is sticky and holds
-     the text panels cinema.js fades in and out as the camera moves. -->
-<section class="journey" id="top" aria-label="Introduction and selected work">
-  <div class="stage">
-
-    <header class="shot shot--hero" data-panel="hero">
-      <h1 class="hero-name"><span class="hero-name__a">Gourav</span><span class="hero-name__b">Sharma</span></h1>
-      <div class="hero-sub">
-        <p class="hero-role">Product &amp; UI/UX Designer</p>
-        <p class="hero-lede">Product designer with <b>3.5+ years</b> designing SaaS platforms, mobile apps and the web — from <b>user research</b> to <b>design systems</b>. Most of it in logistics, where the users are drivers, pickers and ops teams.</p>
-      </div>
-      <div class="hero-foot">
-        <span><i class="live"></i>Currently designing at Omniful</span>
-        <span class="hero-cue">Scroll to enter <i></i></span>
-      </div>
-    </header>
-
-    <div class="shot shot--dive" data-panel="dive" id="work">
-      <p class="label">Selected work</p>
-      <h2 class="dive-t">Work that<br />shipped.</h2>
-      <dl class="dive-stats">
-        <div><dt>Years designing</dt><dd>3.5+</dd></div>
-        <div><dt>Featured cases</dt><dd>8</dd></div>
-        <div><dt>Design systems built</dt><dd>2</dd></div>
-        <div><dt><a href="nift.html">B.Des · Kolkata ↗</a></dt><dd>NIFT·22</dd></div>
-      </dl>
-      <p class="dive-n">13 projects · 2022 — 2026</p>
+<!-- ===== The studio (room.js): an explorable 3D room; every object opens a section ===== -->
+<div class="room-ui" aria-label="Studio">
+  <header class="room-hero">
+    <h1 class="room-name">Gourav Sharma</h1>
+    <p class="room-role">Product &amp; UI/UX Designer</p>
+    <p class="room-lede">Product designer with <b>3.5+ years</b> designing SaaS platforms, mobile apps and the web — from <b>user research</b> to <b>design systems</b>. Most of it in logistics, where the users are drivers, pickers and ops teams.</p>
+    <p class="room-now"><i class="live"></i>Currently designing at Omniful</p>
+  </header>
+  <nav class="room-legend" aria-label="Objects in the room">
+    <p class="room-legend__k">Click anything in the room</p>
+    <div class="room-legend__row">
+      <button type="button" data-go="work"><span>Monitor</span>Work</button>
+      <button type="button" data-go="about"><span>Pinboard</span>About</button>
+      <button type="button" data-go="off"><span>Shelf</span>Off the clock</button>
+      <button type="button" data-go="words"><span>TV</span>References</button>
+      <button type="button" data-go="toolkit"><span>Wardrobe</span>Toolkit</button>
+      <button type="button" data-go="contact"><span>Neon</span>Contact</button>
     </div>
+  </nav>
+  <button type="button" class="room-listview" onclick="switchView()"><span class="v-list">List view</span><span class="v-room">Enter the 3D room</span></button>
+  <div class="room-tag" aria-hidden="true"></div>
+  <div class="room-bubble" aria-live="polite"></div>
+  <div class="room-score" aria-live="polite"></div>
+  <aside class="room-drawer" aria-label="Section">
+    <div class="room-drawer__bar"><span class="room-drawer__k"></span><button type="button" class="room-drawer__close" aria-label="Close and go back to the room">Back to room <span>Esc</span></button></div>
+    <div class="room-drawer__body"></div>
+  </aside>
+</div>
 
-      <article class="shot shot--r" data-panel="p0">
-        <div class="shot__meta"><span class="shot__n">001</span><span>Omniful · WMS / OMS</span></div>
-        <h2 class="shot__t">Demand forecasting</h2>
-        <p class="shot__d">From a demand chart the planner can trust to a purchase order, in one confident step.</p>
-        <div class="shot__foot">
-          <span class="shot__tags">Data · Web</span>
-          <a class="shot__go" href="project-demand-forecasting.html">Open case study <span>→</span></a>
-        </div>
-      </article>
-      <article class="shot shot--l" data-panel="p1">
-        <div class="shot__meta"><span class="shot__n">002</span><span>Omniful · Delivery Partner App</span></div>
-        <h2 class="shot__t">Dual payment collection</h2>
-        <p class="shot__d">Settle one order across two methods, with the balance auto-calculated as the partner types.</p>
-        <div class="shot__foot">
-          <span class="shot__tags">Mobile · Payments</span>
-          <a class="shot__go" href="project-dual-payment.html">Open case study <span>→</span></a>
-        </div>
-      </article>
-      <article class="shot shot--r" data-panel="p2">
-        <div class="shot__meta"><span class="shot__n">003</span><span>Omniful · Delivery Partner App</span></div>
-        <h2 class="shot__t">Bulk OTP verification</h2>
-        <p class="shot__d">One code verifies a customer's whole set of packages, the partner still choosing what is handed over.</p>
-        <div class="shot__foot">
-          <span class="shot__tags">Mobile · Verification</span>
-          <a class="shot__go" href="project-bulk-otp.html">Open case study <span>→</span></a>
-        </div>
-      </article>
-      <article class="shot shot--l" data-panel="p3">
-        <div class="shot__meta"><span class="shot__n">004</span><span>Edgistify × Bisleri · Web + Mobile</span></div>
-        <h2 class="shot__t">Route optimization</h2>
-        <p class="shot__d">Validate the daily sheet on upload, then plan a vehicle-aware route past Maps’ ten-stop ceiling.</p>
-        <div class="shot__foot">
-          <span class="shot__tags">Web · Mobile</span>
-          <a class="shot__go" href="project-route-optimization-bisleri.html">Open case study <span>→</span></a>
-        </div>
-      </article>
-      <article class="shot shot--r" data-panel="p4">
-        <div class="shot__meta"><span class="shot__n">005</span><span>Omniful · WMS / OMS / TMS</span></div>
-        <h2 class="shot__t">Omniful design system</h2>
-        <p class="shot__d">55 tokens, 230 domain icons and 25+ components — one language for three products.</p>
-        <div class="shot__foot">
-          <span class="shot__tags">Design System · Web</span>
-          <a class="shot__go" href="project-design-system-omniful.html">Open case study <span>→</span></a>
-        </div>
-      </article>
+<main class="room-content">
 
-    <div class="shot shot--end" data-panel="end">
-      <p class="label">And there's more</p>
-      <h2 class="dive-t">The full<br />index.</h2>
-    </div>
-
-    <div class="cine-progress" aria-hidden="true"><i></i></div>
-    <ol class="cine-chapters" aria-hidden="true">
-      <li>Intro</li><li>001</li><li>002</li><li>003</li><li>004</li><li>005</li><li>Index</li>
-    </ol>
-  </div>
-</section>
-
-<!-- ===== Static fallback (no WebGL / reduced motion) ===== -->
-<noscript><style>.journey{height:auto}.stage{position:static;height:auto}.shot{position:static;opacity:1;transform:none}</style></noscript>
-
-<!-- ===== After the journey: regular content over the dimmed scene ===== -->
-<section class="sec after" id="all-work">
+<!-- ===== Work (monitor) ===== -->
+<section class="sec" id="work" data-room="work">
   <div class="wrap">
+    <div class="sec-head reveal">
+      <div><p class="label">Selected work</p><h2 class="h2">Work that <em>shipped.</em></h2></div>
+      <p class="sec-head__aside">13 projects · 2022 — 2026</p>
+    </div>
+    <dl class="dive-stats reveal">
+      <div><dt>Years designing</dt><dd>3.5+</dd></div>
+      <div><dt>Featured cases</dt><dd>8</dd></div>
+      <div><dt>Design systems built</dt><dd>2</dd></div>
+      <div><dt><a href="nift.html">B.Des · Kolkata ↗</a></dt><dd>NIFT·22</dd></div>
+    </dl>
+    <div class="feats">
+      <a class="feat" href="project-demand-forecasting.html">
+        <figure class="feat__img"><img src="assets/cinema/demand.webp" alt="" loading="lazy" /></figure>
+        <div class="feat__body"><div class="feat__meta"><span>001</span><span>Omniful · WMS / OMS</span></div><h3 class="feat__t">Demand forecasting</h3><p class="feat__d">From a demand chart the planner can trust to a purchase order, in one confident step.</p><span class="feat__tags">Data · Web <i>Open case study →</i></span></div>
+      </a>
+      <a class="feat" href="project-dual-payment.html">
+        <figure class="feat__img"><img src="assets/cinema/payment.webp" alt="" loading="lazy" /></figure>
+        <div class="feat__body"><div class="feat__meta"><span>002</span><span>Omniful · Delivery Partner App</span></div><h3 class="feat__t">Dual payment collection</h3><p class="feat__d">Settle one order across two methods, with the balance auto-calculated as the partner types.</p><span class="feat__tags">Mobile · Payments <i>Open case study →</i></span></div>
+      </a>
+      <a class="feat" href="project-bulk-otp.html">
+        <figure class="feat__img"><img src="assets/cinema/otp.webp" alt="" loading="lazy" /></figure>
+        <div class="feat__body"><div class="feat__meta"><span>003</span><span>Omniful · Delivery Partner App</span></div><h3 class="feat__t">Bulk OTP verification</h3><p class="feat__d">One code verifies a customer's whole set of packages, the partner still choosing what is handed over.</p><span class="feat__tags">Mobile · Verification <i>Open case study →</i></span></div>
+      </a>
+      <a class="feat" href="project-route-optimization-bisleri.html">
+        <figure class="feat__img"><img src="assets/cinema/bisleri.webp" alt="" loading="lazy" /></figure>
+        <div class="feat__body"><div class="feat__meta"><span>004</span><span>Edgistify × Bisleri · Web + Mobile</span></div><h3 class="feat__t">Route optimization</h3><p class="feat__d">Validate the daily sheet on upload, then plan a vehicle-aware route past Maps’ ten-stop ceiling.</p><span class="feat__tags">Web · Mobile <i>Open case study →</i></span></div>
+      </a>
+      <a class="feat" href="project-design-system-omniful.html">
+        <figure class="feat__img"><img src="assets/cinema/ds.webp" alt="" loading="lazy" /></figure>
+        <div class="feat__body"><div class="feat__meta"><span>005</span><span>Omniful · WMS / OMS / TMS</span></div><h3 class="feat__t">Omniful design system</h3><p class="feat__d">55 tokens, 230 domain icons and 25+ components — one language for three products.</p><span class="feat__tags">Design System · Web <i>Open case study →</i></span></div>
+      </a>
+    </div>
+  </div>
+<!-- ===== After the journey: regular content over the dimmed scene ===== -->
+  <div class="wrap" id="all-work">
     <div class="soon reveal">
       <div class="soon__card">
         <div class="wcard__meta"><span>006</span><span>Omniful · Admin + Driver</span></div>
@@ -157,8 +142,61 @@
     </div>
 </section>
 
+<!-- ===== About (pinboard) ===== -->
+<section class="sec" id="about" data-room="about">
+  <div class="wrap">
+    <p class="label reveal">Profile</p>
+    <h2 class="h2 reveal">Designing <em>clarity</em><br />into complex systems.</h2>
+    <p class="lede reveal">I'm a Product &amp; UI/UX Designer with <b>3.5+ years</b> designing SaaS, mobile and web products, from research to design systems. <b>B.Des</b>, NIFT Kolkata.</p>
+    <dl class="ab-mini reveal">
+      <div><dt>Based in</dt><dd>Gurgaon, Haryana · IND</dd></div>
+      <div><dt>Currently</dt><dd>Product Designer 2 · Omniful</dd></div>
+      <div><dt>Focus</dt><dd>SaaS · Mobile · Design Systems</dd></div>
+      <div><dt>Status</dt><dd>Open to opportunities</dd></div>
+    </dl>
+    <ol class="ab-tl reveal">
+      <li><span>Jun 2024 — Present</span><b>Product Designer 2 · Omniful</b></li>
+      <li><span>Sep 2023 — Jun 2024</span><b>Product Designer 1 · Edgistify</b></li>
+      <li><span>Jul 2022 — Sep 2023</span><b>Executive UI/UX Designer · Edgistify</b></li>
+      <li><span>Feb 2021 — Jul 2022</span><b>Visual &amp; UI/UX Designer · Internship</b></li>
+    </ol>
+    <div class="ab-photos reveal">
+      <img src="assets/profile/01.jpg" alt="Gourav Sharma at Diwali" loading="lazy" />
+      <img src="assets/profile/02.jpg" alt="Gourav in Goa" loading="lazy" />
+      <img src="assets/profile/03.jpg" alt="Gourav with his dog" loading="lazy" />
+      <img src="assets/profile/04.jpg" alt="Gourav on a road trip" loading="lazy" />
+    </div>
+    <a class="btn btn--ink" href="about.html">The full story →</a>
+  </div>
+</section>
+
+<!-- ===== Off the clock (shelf) ===== -->
+<section class="sec" id="off" data-room="off">
+  <div class="wrap">
+    <p class="label reveal">Off the clock</p>
+    <h2 class="h2 reveal">When I'm not<br /><em>shipping pixels.</em></h2>
+    <figure class="off-photo reveal"><img src="assets/hotwheels-bw.webp" alt="A shelf of Hot Wheels die-cast cars" loading="lazy" /><figcaption>The whole haul — and the co-pilot</figcaption></figure>
+    <div class="off-list">
+      <div class="reveal"><span class="off__k">01 · Scale 1:64</span><h3>Hot Wheels collector.</h3><p>A small shelf of die-cast I've been hunting since I was a kid — JDM legends, vintage muscle, and the occasional weird concept build. Casting numbers, paint variants, the whole nerd ritual.</p></div>
+      <div class="reveal"><span class="off__k">02 · Broadcast</span><h3>Cars on social.</h3><p>When I'm not designing software, I'm posting about cars — design DNA, silhouettes, history, why a shape lasts. Slowly building a corner of the internet around it.</p><p class="off-links"><a href="https://www.instagram.com/drivenbygourav/" target="_blank" rel="noopener">Instagram ↗</a><a href="https://youtube.com/@drivenbygourav" target="_blank" rel="noopener">YouTube ↗</a></p></div>
+      <div class="reveal"><span class="off__k">03 · BMW M3 E30</span><h3>The shape that started it.</h3><p>Boxflares, the DTM stance, that razor greenhouse — the E30 M3 is half the reason the shelf exists.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== NIFT (framed degree) ===== -->
+<section class="sec" id="nift" data-room="nift">
+  <div class="wrap">
+    <p class="label reveal">Origin file · NIFT Kolkata</p>
+    <h2 class="h2 reveal">Four years<br />in <em>Kolkata.</em></h2>
+    <p class="lede reveal">Before the design systems and the driver apps, there was a <b>B.Des at NIFT Kolkata</b> — four years of all-nighters, jury panic, fashion shows, far too much chai, and the city that quietly taught me what design is actually <em>for</em>.</p>
+    <img class="nift-img reveal" src="assets/nift-convocation.webp" alt="Gourav Sharma receiving his degree on stage at the NIFT Kolkata Convocation Ceremony, Class of 2022" loading="lazy" />
+    <a class="btn btn--ink" href="nift.html">The college years →</a>
+  </div>
+</section>
+
 <!-- ===== Testimonials ===== -->
-<section class="sec" id="words">
+<section class="sec" id="words" data-room="words">
   <div class="wrap">
     <div class="sec-head reveal">
       <div><p class="label">References</p><h2 class="h2">What the people<br />I worked with <em>say.</em></h2></div>
@@ -186,7 +224,7 @@
 </section>
 
 <!-- ===== Capabilities ===== -->
-<section class="sec" id="capabilities">
+<section class="sec" id="capabilities" data-room="toolkit">
   <div class="wrap">
     <div class="sec-head reveal">
       <div><p class="label">Capabilities</p><h2 class="h2">The <em>toolkit.</em></h2></div>
@@ -214,13 +252,14 @@
           <a href="https://www.coursera.org/account/accomplishments/certificate/TV3JTBVUVESS" target="_blank" rel="noopener">Georgia Tech UX <span>↗</span></a>
           <a href="https://www.coursera.org/account/accomplishments/verify/EGT4TI563RU4" target="_blank" rel="noopener">Yale · Financial Markets <span>↗</span></a>
         </div>
+        <a class="btn btn--ink kit__cv" href="resume.html">Open résumé →</a>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ===== Contact: the face re-forms behind this ===== -->
-<section class="sec outro" id="contact">
+<!-- ===== Contact (neon sign) ===== -->
+<section class="sec outro" id="contact" data-room="contact">
   <div class="wrap">
     <p class="label">Contact</p>
     <h2 class="outro-t">Let's work on<br /><em>what's next.</em></h2>
@@ -236,6 +275,6 @@
 
 <div data-site-foot></div>
 <script src="site.js?v=4"></script>
-<script type="module" src="cinema.js?v=1"></script>
+<script type="module" src="room.js?v=1" onerror="roomFail()"></script>
 </body>
 </html>
