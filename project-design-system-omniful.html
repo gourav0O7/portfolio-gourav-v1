@@ -7,26 +7,46 @@
 <title>Case Study — Gourav Sharma</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<script src="net-quality.js?v=2"></script>
-<script src="sound-manager.js?v=2"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@300;400;500;600&family=Poppins:wght@400;500;600;700&display=swap" />
-<link rel="stylesheet" href="styles.css" />
-<link rel="stylesheet" href="project.css" />
-<link rel="stylesheet" href="project-proto.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
 <link rel="stylesheet" href="omniful-ds/components.css" />
 <link rel="stylesheet" href="omniful-ds/embed.css" />
-<script src="theme-toggle.js"></script>
-<script src="page-transition.js"></script>
-<script src="gold-cursor.js"></script>
+<link rel="stylesheet" href="study.css?v=1" />
+<style>
+  .ds-audit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0 4px; }
+  @media (min-width: 701px) { .sv-row:first-child .ds-audit { min-height: 138px; } }
+  .ds-audit > span:not(.ds-line) { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; background: #5468FA; color: #fff; font: 500 13px/1 'Poppins', sans-serif; }
+  .ds-line { width: 44px; height: 28px; border: 2px solid; border-radius: 6px; background: #fff; }
+  .ds-embed__lead { color: #5C6068; font-size: 16px; line-height: 1.65; max-width: 64ch; margin: 0; }
+  .ds-embed__stats { display: flex; flex-wrap: wrap; gap: 12px 22px; margin: 24px 0 10px; padding-bottom: 30px; border-bottom: 1px solid #E3E5E9; }
+  .ds-embed__stat { display: inline-flex; align-items: baseline; gap: 7px; font-size: 13px; color: #6D7175; padding: 0 22px 0 0; border-right: 1px solid #E3E5E9; }
+  .ds-embed__stat b { font-size: 16px; font-weight: 650; color: #1A1C21; letter-spacing: -0.01em; }
+  .ds-embed__stat:last-child { border-right: 0; padding-right: 0; }
+  .omds-embed { background: transparent; border: 0; box-shadow: none; padding: 0; }
+  .omds-embed .ds-sec:first-child { padding-top: 30px; }
+  /* two-column doc: sticky rail (current component) + content */
+  .ds-doc { display: grid; grid-template-columns: 212px 1fr; gap: 44px; align-items: start; }
+  .ds-side { position: sticky; top: 90px; align-self: start; }
+  .ds-side__inner { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 120px); overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: #D6D9E0 transparent; }
+  .ds-side__inner::-webkit-scrollbar { width: 8px; }
+  .ds-side__inner::-webkit-scrollbar-thumb { background: #D6D9E0; border-radius: 8px; }
+  .ds-side__inner::-webkit-scrollbar-track { background: transparent; }
+  .ds-rail__group { font: 600 11px/1 'Poppins', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #8C9196; margin: 32px 0 10px; padding-left: 13px; }
+  .ds-side__inner > .ds-rail__group:first-child { margin-top: 0; }
+  .ds-rail__link { display: block; padding: 6px 13px; border-radius: 8px; font-size: 13px; color: #44474A; text-decoration: none; transition: background 0.13s ease, color 0.13s ease; }
+  .ds-rail__link:hover { background: #F4F5F7; color: #1A1C21; }
+  .ds-rail__link.is-on { background: #F1F1F3; color: #1A1C21; font-weight: 600; }
+  .ds-docmain { min-width: 0; }
+  .ds-docmain .ds-sec, .ds-docmain .ds-comp { scroll-margin-top: 90px; }
+  .ds-docmain .ds-sec:first-child { padding-top: 8px; }
+  @media (max-width: 860px) { .ds-doc { grid-template-columns: minmax(0, 1fr); gap: 0; } .ds-side { display: none; } .ds-docmain .ds-comp { overflow-x: auto; } }
+</style>
 </head>
-<body data-project="omniful-ds">
+<body class="study" data-project="omniful-ds">
 <div id="app"></div>
+<template id="ds-hero-board"><div style="position:relative;overflow:hidden;background:linear-gradient(150deg,#F4F5FE,#EEF0FE);aspect-ratio:16/10;container-type:inline-size;font-family:Poppins,system-ui,sans-serif;color:#222;padding:2.6cqw 3cqw;display:flex;flex-direction:column;gap:1.6cqw;"><div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:0.7cqw;"><div style="width:1.7cqw;height:1.7cqw;background:#5468FA;border-radius:0.45cqw;transform:rotate(45deg);flex:none;"></div><div style="font-size:1.5cqw;font-weight:700;color:#1A1C21;letter-spacing:-0.01em;">Omniful DS</div></div><div style="font-size:0.95cqw;color:#8C9196;">55 tokens · 230 icons · 30+ components</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw;flex:1;min-height:0;"><div style="border:1.5px dashed #C7CDFB;border-radius:0.9cqw;padding:1.4cqw;display:flex;flex-direction:column;gap:0.9cqw;background:rgba(255,255,255,0.4);"><div style="display:flex;align-items:center;gap:0.5cqw;font-size:1.05cqw;font-weight:700;color:#5468FA;"><span style="font-size:0.85cqw;">◆</span>Buttons</div><div style="background:#5468FA;color:#fff;border-radius:0.5cqw;padding:0.75cqw;text-align:center;font-weight:600;font-size:1.05cqw;">Button CTA</div><div style="background:#EEF0FE;color:#5468FA;border-radius:0.5cqw;padding:0.75cqw;text-align:center;font-weight:600;font-size:1.05cqw;">Button CTA</div><div style="border:1px solid #DEDEDE;border-radius:0.5cqw;padding:0.75cqw;text-align:center;font-weight:600;font-size:1.05cqw;color:#444;background:#fff;">Button CTA</div></div><div style="border:1.5px dashed #C7CDFB;border-radius:0.9cqw;padding:1.4cqw;display:flex;flex-direction:column;gap:0.9cqw;background:rgba(255,255,255,0.4);"><div style="display:flex;align-items:center;gap:0.5cqw;font-size:1.05cqw;font-weight:700;color:#5468FA;"><span style="font-size:0.85cqw;">◆</span>Tags</div><div style="display:flex;flex-wrap:wrap;gap:0.5cqw;"><span style="background:#E6F1E6;color:#067603;font-size:0.9cqw;font-weight:600;padding:0.35cqw 0.8cqw;border-radius:999px;">Delivered</span><span style="background:#FEE3CE;color:#F9720A;font-size:0.9cqw;font-weight:600;padding:0.35cqw 0.8cqw;border-radius:999px;">Picking</span><span style="background:#E5FCFF;color:#00CFE8;font-size:0.9cqw;font-weight:600;padding:0.35cqw 0.8cqw;border-radius:999px;">In transit</span><span style="background:#FFE5E5;color:#C21808;font-size:0.9cqw;font-weight:600;padding:0.35cqw 0.8cqw;border-radius:999px;">Failed</span></div><div style="display:flex;align-items:center;gap:0.5cqw;font-size:1.05cqw;font-weight:700;color:#5468FA;margin-top:0.4cqw;"><span style="font-size:0.85cqw;">◆</span>Avatars</div><div style="display:flex;"><div style="width:2.6cqw;height:2.6cqw;border-radius:50%;background:#CCD2FD;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:0.9cqw;font-weight:700;color:#495AD9;">AF</div><div style="width:2.6cqw;height:2.6cqw;border-radius:50%;background:#5468FA;border:2px solid #fff;margin-left:-0.7cqw;display:flex;align-items:center;justify-content:center;font-size:0.9cqw;font-weight:700;color:#fff;">OH</div><div style="width:2.6cqw;height:2.6cqw;border-radius:50%;background:#495AD9;border:2px solid #fff;margin-left:-0.7cqw;display:flex;align-items:center;justify-content:center;font-size:0.9cqw;font-weight:700;color:#fff;">YA</div></div></div></div><div style="border:1.5px dashed #C7CDFB;border-radius:0.9cqw;padding:1.4cqw;display:flex;align-items:center;gap:2cqw;background:rgba(255,255,255,0.4);"><div style="display:flex;gap:0.9cqw;"><div><div style="width:4.4cqw;height:3.2cqw;border-radius:0.5cqw;background:#5468FA;"></div><div style="font-size:0.85cqw;color:#8C9196;margin-top:0.35cqw;">500 · #5468FA</div></div><div><div style="width:4.4cqw;height:3.2cqw;border-radius:0.5cqw;background:#CCD2FD;"></div><div style="font-size:0.85cqw;color:#8C9196;margin-top:0.35cqw;">200 · #CCD2FD</div></div><div><div style="width:4.4cqw;height:3.2cqw;border-radius:0.5cqw;background:#067603;"></div><div style="font-size:0.85cqw;color:#8C9196;margin-top:0.35cqw;">Green</div></div><div><div style="width:4.4cqw;height:3.2cqw;border-radius:0.5cqw;background:#F9720A;"></div><div style="font-size:0.85cqw;color:#8C9196;margin-top:0.35cqw;">Orange</div></div></div><div style="flex:1;min-width:0;"><div style="font-size:0.85cqw;color:#8C9196;font-weight:600;">Typography · Poppins</div><div style="font-size:2.2cqw;font-weight:600;color:#1A1C21;letter-spacing:-0.02em;line-height:1.15;">Design system</div></div></div></div></template>
 
 <!-- Live component library — rendered INLINE on this page (no iframe, no second page) -->
-<section class="ds-embed" data-comment-anchor="71bdcd8f27-section">
-  <div class="ds-embed__wrap">
-    <div class="ds-embed__eyebrow">Live component library</div>
-    <h2 class="ds-embed__title">Explore every component</h2>
+<div class="ds-embed" id="ds-library" data-comment-anchor="71bdcd8f27-section" hidden>
     <p class="ds-embed__lead">The full system — foundations, component states, specs and usage guidance — rendered live, right here on this page. Interact with anything: hover, click, toggle, type.</p>
     <div class="ds-embed__stats">
       <span class="ds-embed__stat"><b>55</b> design tokens</span>
@@ -129,74 +149,40 @@
       </div>
       </div>
     </div>
-  </div>
-</section>
-
-<style>
-  .ds-embed { padding: 0 0 90px; background: #fff; }
-  .ds-embed__wrap { max-width: 1120px; margin: 0 auto; background: #fff; border: 0; box-shadow: none; padding: 76px 40px 20px; }
-  @media (max-width: 700px) { .ds-embed__wrap { padding: 48px 18px 16px; } }
-  .ds-embed__eyebrow { font-size: 12px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: #6D7175; margin-bottom: 12px; }
-
-  .ds-embed__title { font-family: 'Poppins', sans-serif; font-size: clamp(28px, 4.2vw, 40px); font-weight: 600; color: #1A1C21; letter-spacing: -0.025em; margin: 0; }
-  .ds-embed__lead { color: #5C6068; font-size: 16px; line-height: 1.65; max-width: 64ch; margin: 14px 0 0; }
-  .ds-embed__stats { display: flex; flex-wrap: wrap; gap: 12px 22px; margin: 24px 0 10px; padding-bottom: 30px; border-bottom: 1px solid #E3E5E9; }
-  .ds-embed__stat { display: inline-flex; align-items: baseline; gap: 7px; font-size: 13px; color: #6D7175; padding: 0 22px 0 0; border-right: 1px solid #E3E5E9; }
-  .ds-embed__stat b { font-size: 16px; font-weight: 650; color: #1A1C21; letter-spacing: -0.01em; }
-  .ds-embed__stat:last-child { border-right: 0; padding-right: 0; }
-  .omds-embed { background: transparent; border: 0; box-shadow: none; padding: 0; }
-  .omds-embed .ds-sec:first-child { padding-top: 30px; }
-  /* clean crisp start of the white doc — no gradient */
-  .ds-embed { border-top: 1px solid rgba(255,255,255,0.08); }
-  /* two-column doc: sticky rail (current component) + content */
-  .ds-doc { display: grid; grid-template-columns: 212px 1fr; gap: 44px; align-items: start; }
-  .ds-side { position: sticky; top: 90px; align-self: start; }
-  .ds-side__inner { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 120px); overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: #D6D9E0 transparent; }
-  .ds-side__inner::-webkit-scrollbar { width: 8px; }
-  .ds-side__inner::-webkit-scrollbar-thumb { background: #D6D9E0; border-radius: 8px; }
-  .ds-side__inner::-webkit-scrollbar-track { background: transparent; }
-  .ds-rail__group { font: 600 11px/1 'Poppins', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #8C9196; margin: 32px 0 10px; padding-left: 13px; }
-  .ds-rail__group:first-child { margin-top: 0; }
-  .ds-rail__group:first-child { margin-top: 0; }
-  .ds-rail__link { display: block; padding: 6px 13px; border-radius: 8px; font-size: 13px; color: #44474A; text-decoration: none; transition: background 0.13s ease, color 0.13s ease; }
-  .ds-rail__link:hover { background: #F4F5F7; color: #1A1C21; }
-  .ds-rail__link.is-on { background: #F1F1F3; color: #1A1C21; font-weight: 600; }
-  .ds-docmain { min-width: 0; }
-  .ds-docmain .ds-sec, .ds-docmain .ds-comp { scroll-margin-top: 90px; }
-  .ds-docmain .ds-sec:first-child { padding-top: 8px; }
-  @media (max-width: 860px) { .ds-doc { grid-template-columns: 1fr; gap: 0; } .ds-side { display: none; } }
-</style>
+</div>
 
 <script>window.PROJECT_KEY = "omniful-ds";</script>
-<script src="image-slot.js"></script>
 <script src="projects-data.js"></script>
-<script src="project-art.js"></script>
-<script src="bigfoot.js?v=3"></script>
-<script src="easter-egg.js"></script>
-<script src="click-sfx.js"></script>
-<script src="mockups.js"></script>
-<script src="project.js?v=4"></script>
-<script src="nav-scramble.js"></script>
-<script src="rise.js"></script>
 <script>
-  /* 1) Move the inline library INTO the case-study flow (before next-project CTA / footer).
-     2) Lazy-render the catalog only when it nears the viewport, so the heavy 230-icon grid
-        never blocks initial paint. Everything stays on THIS page — no iframe, no navigation. */
+window.STUDY_PAGE = {
+  story: ['role', 'findings', 'options', 'tested', 'outcomes'],
+  visuals: {
+    // the audit finding, drawn: illustrative variants, real counts
+    challenge: function (P, S) {
+      function set(html, cls) { return ['<span class="ds-audit ' + (cls || '') + '" aria-hidden="true">' + html + '</span>']; }
+      function b(css) { return '<span style="' + css + '">Save</span>'; }
+      var drift = ['background:#5468FA;border-radius:8px', 'background:#4A7DFF;border-radius:4px', 'background:#3D5AE0;border-radius:20px',
+        'background:#6C7BFF;border-radius:2px;height:38px', 'background:#2F6BED;border-radius:10px;font-size:15px', 'background:#5B5FE8;border-radius:6px;height:30px;font-size:12px',
+        'background:#5468FA;border-radius:0', 'background:#7A8CFF;border-radius:12px;height:40px', 'background:#4458C9;border-radius:5px;height:28px;font-size:12px'];
+      var greys = ['#C4C8CE', '#D2D2D2', '#DEDEDE', '#CBD3E0', '#E3DFDA'];
+      function line(c) { return '<span class="ds-line" style="border-color:' + c + '"></span>'; }
+      return S.compare({
+        title: 'What the audit found, and what replaced it',
+        before: { rows: [{ label: 'Buttons', steps: set(drift.map(b).join('')) }, { label: 'Border colour', steps: set(greys.map(line).join('')) }], total: '9 buttons, 5 greys', note: 'drawn slightly differently by every squad' },
+        after: { rows: [{ label: 'Buttons', steps: set(b('height:40px;border-radius:8px;font-size:14px;padding:0 16px') + b('height:36px;border-radius:6px;font-size:12px') + b('height:24px;border-radius:4px;font-size:11px;padding:0 8px'), 'is-ds') }, { label: 'Border colour', steps: set(line('#DEDEDE'), 'is-ds') }], total: '3 buttons, 1 grey', note: 'one set for all three products' }
+      });
+    }
+  },
+  // the original hero board, unchanged
+  hero: function (P, S) { return S.stage(S.laptop({ html: document.getElementById('ds-hero-board').innerHTML, title: 'Omniful DS' })); },
+  blocks: [{ after: 'approach', node: '#ds-library', label: 'Component library', title: 'Explore every component', aside: 'Live: hover, click, toggle, type' }]
+};
+</script>
+<script src="study.js?v=1"></script>
+<script>
+  /* Lazy-render the catalog only when it nears the viewport, so the 230-icon grid
+     never blocks first paint. */
   (function () {
-    var embed = document.querySelector('.ds-embed');
-    var app = document.getElementById('app');
-    var tries = 0;
-    var pt = setInterval(function () {
-      var gate = document.getElementById('caseGate');
-      if (gate) {
-        // keep ONLY the overview section, then continue straight into the system
-        var secs = gate.querySelectorAll(':scope > section');
-        for (var i = 1; i < secs.length; i++) secs[i].remove();
-        if (embed) gate.appendChild(embed);
-        clearInterval(pt);
-      } else if (++tries > 60) { clearInterval(pt); }
-    }, 80);
-
     var loaded = false;
     function loadLibrary() {
       if (loaded) return; loaded = true;
