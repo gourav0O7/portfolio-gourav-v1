@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
 <link rel="stylesheet" href="site.css?v=5" />
 <link rel="stylesheet" href="home.css?v=4" />
-<link rel="stylesheet" href="room.css?v=5" />
+<link rel="stylesheet" href="room.css?v=6" />
 <script>
 /* 3D room by default; plain page with no JS, no WebGL, reduced motion, or by choice (List view) */
 (function (d) {
@@ -54,9 +54,11 @@
     <button type="button" data-go="nift">NIFT Kolkata<span>Dress form</span></button>
     <button type="button" data-go="contact">Contact<span>Telephone</span></button>
   </nav>
-  <p class="room-hint" aria-hidden="true">Drag to look around<span>, scroll to walk</span></p>
+  <p class="room-hint" aria-hidden="true">Drag to look around<span>, scroll to walk, pinch to zoom</span></p>
   <button type="button" class="room-listview" onclick="switchView()"><span class="v-list">List view</span><span class="v-room">Enter the 3D room</span></button>
   <button type="button" class="room-sound" aria-pressed="false">Play a record</button>
+  <p class="room-tv"><button type="button" data-tv="play">Pause TV</button><button type="button" data-tv="sound">TV sound on</button></p>
+  <div class="room-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out" disabled>−</button></div>
   <div class="room-tag" aria-hidden="true"></div>
   <!-- stage.js: the words are set straight over the room, one beat at a time -->
   <div class="room-stage" aria-label="In the room">
@@ -189,7 +191,7 @@
       <div class="reveal" data-item="social"><span class="off__k">02 · Broadcast</span><h3>Cars on social.</h3><p>When I'm not designing software, I'm posting about cars — design DNA, silhouettes, history, why a shape lasts. Slowly building a corner of the internet around it.</p><p class="off-links"><a href="https://www.instagram.com/drivenbygourav/" target="_blank" rel="noopener">Instagram ↗</a><a href="https://youtube.com/@drivenbygourav" target="_blank" rel="noopener">YouTube ↗</a></p></div>
       <div class="reveal" data-item="e30"><span class="off__k">03 · BMW M3 E30</span><h3>The shape that started it.</h3><p>Boxflares, the DTM stance, that razor greenhouse — the E30 M3 is half the reason the shelf exists.</p></div>
       <!-- draft copy: paint, records, dog -->
-      <div class="reveal" data-item="paint"><span class="off__k">04 · Oil on canvas</span><h3>I also oil paint.</h3><p class="only-room">This canvas is wet. Pick a colour and put something on it.</p></div>
+      <div class="reveal" data-item="paint"><span class="off__k">04 · Oil on canvas</span><h3>I also oil paint.</h3><p>This one sat for me. Mostly for the treats.</p></div>
       <div class="reveal only-room" data-item="records"><h3>Put a record on.</h3><p>It keeps playing while you walk around.</p></div>
       <div class="reveal" data-item="dog"><span class="off__k">05 · Golden retriever</span><h3>Good boy.</h3><p>Sleeps through every deadline. Accepts feedback only in the form of treats.</p></div>
     </div>
@@ -287,6 +289,6 @@
 
 <div data-site-foot></div>
 <script src="site.js?v=4"></script>
-<script type="module" src="room.js?v=5" onerror="roomFail()"></script>
+<script type="module" src="room.js?v=6" onerror="roomFail()"></script>
 </body>
 </html>

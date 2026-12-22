@@ -43,4 +43,13 @@ for n, v in V.items():
                 if r.y <= 0: continue
                 t = (c[1] - o.y) / r.y; p = o + r * t
                 if abs(p.x - c[0]) < sw / 2 and abs(p.z - c[2]) < sh / 2 and not T.ray_cast(o, r, t - .004)[0]: m[y, x] = val
+    g = np.zeros((h, w), np.uint8)                                                 # green: what is seen through the window, where room.js lets it rain
+    for y in range(h):
+        la = math.radians(v.get('pitch', 0) + v['lat'] / 2 - v['lat'] * (y + .5) / h)
+        for x in range(w):
+            r = ray(v, math.radians(-v['lon'] / 2 + v['lon'] * (x + .5) / w), la)
+            if r.x <= .05: continue
+            p = o + r * ((2.76 - o.x) / r.x)
+            if -.76 < p.y < 1.46 and .9 < p.z < 2.4 and (lambda q: q is None or q.x > 3)(T.ray_cast(o, r)[0]): g[y, x] = 255
+    m = np.dstack([m, g, g * 0]); print('WINDOW', n, (g > 0).sum())
     Image.fromarray(m).save(f'{out}/{n}-mask.png'); print('DEPTH', n, (m > 0).sum(), flush=True)

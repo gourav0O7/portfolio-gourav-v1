@@ -18,10 +18,9 @@
 //  Units are metres in the room's own axes: x right, y into the room, z up.
 // =============================================================================
 import * as THREE from 'three';
-import { createStage, projects } from './stage.js?v=4';
-import { createPlayer, drawLabel, RECORDS } from './records.js?v=1';
-import { createPaint, OILS, BRUSHES } from './paint.js?v=1';
-import { MOVES } from './assets/room/moves.js?v=1';
+import { createStage, projects } from './stage.js?v=5';
+import { createPlayer, drawLabel, RECORDS } from './records.js?v=2';
+import { MOVES } from './assets/room/moves.js?v=2';
 
 const canvas = document.querySelector('[data-room-canvas]');
 const root = document.documentElement;
@@ -52,7 +51,7 @@ const THINGS = {
   work:    { label: 'Work', hint: 'Monitor · 13 projects', boxes: [[-0.72, 2.0, 0.78, 0.1, 2.3, 1.32], [-1.72, 2.3, 1.34, 1.14, 2.45, 2.68]] },
   about:   { label: 'About', hint: 'Photo wall · who I am', boxes: [[1.2, 2.3, 1.36, 2.56, 2.45, 2.6]] },
   off:     { label: 'Off the clock', hint: 'Shelf · die-cast cars', boxes: [[-2.75, -1.38, 0.02, -2.42, 1.28, 2.42]] },
-  paint:   { label: 'Painting', hint: 'Easel · the canvas is wet', boxes: [[-2.3, 1.42, 0.5, -1.72, 1.95, 2.0], [-1.8, 1.1, 0, -1.42, 1.5, 0.9]] },
+  paint:   { label: 'Painting', hint: 'Easel · oil on canvas', boxes: [[-2.3, 1.42, 0.5, -1.72, 1.95, 2.0], [-1.8, 1.1, 0, -1.42, 1.5, 0.9]] },
   records: { label: 'Records', hint: 'Turntable · put one on', boxes: [[-1.42, 1.76, 0.75, -0.93, 2.18, 0.98], [-1.42, 1.74, 0, -0.56, 2.14, 0.36]] },
   lamp:    { label: 'Lamp', hint: 'Lights off', act: 'lamp', boxes: [[-0.96, 1.98, 0.76, -0.62, 2.32, 1.36]] },
   dog:     { label: 'Good boy', hint: 'Asleep, for now', beat: ['off', 'dog'], boxes: [[-1.42, 0.78, 0, -0.4, 1.62, 0.32]] },
@@ -63,7 +62,8 @@ const THINGS = {
 };
 /* printed by room-src/build_room.py: the easel's canvas (corner, along, up) and the middle of the record */
 const CANVAS = [[-2.2186, 1.4985, 0.8214], [0.5196, 0.3, 0], [-0.0594, 0.103, 0.7506]], RECORD = [-1.2148, 1.9611, 0.8762];
-const RUG = [-1.62, 0.4, 3.02, 0.5];            // where the name is woven in: left, near edge, width, depth
+const CHEST = [-0.97, 1.27, 0.2];                 // the dog's ribs, which rise and fall
+const WINDOW = 2.76;                              // the pane, on the right-hand wall
 const MONITOR = [-0.33, 2.1282, 1.089, 0.606, 0.342], TV = [1.84, 2.2115, 0.932, 1.096, 0.6165];   // centre x y z, width, height
 
 /* ---------- shaders ---------- */
@@ -76,12 +76,12 @@ const FS = /* glsl */`
   precision highp float;
   uniform sampler2D uMap, uMask, uShotA, uShotB, uTV;
   uniform vec3 uEye, uLo[2], uHi[2];
-  uniform vec4 uMon[2], uTel[2]; uniform vec3 uInk, uTint;
-  uniform float uMix, uHasTV, uGlow, uLight, uAlpha, uGain, uTime, uFocus, uAper, uNameOn, uMoveMix, uMoveOn, uSpin, uRec, uTol;
-  uniform sampler2D uName, uPaint, uThick, uMove, uLabel;
+  uniform vec4 uMon[2], uTel[2]; uniform vec3 uTint;
+  uniform float uMix, uHasTV, uGlow, uLight, uAlpha, uGain, uTime, uFocus, uAper, uBreath, uSmear, uMoveMix, uMoveOn, uSpin, uRec, uTol;
+  uniform sampler2D uPaint, uThick, uMove, uLabel;
   uniform vec3 uCvO, uCvU, uCvV, uDisc, uCam;
-  uniform vec4 uRug, uMoveBox, uMoveA, uMoveB;
-  uniform vec2 uTexel, uRes;
+  uniform vec3 uChest; uniform vec4 uMoveBox, uMoveA, uMoveB;
+  uniform vec2 uTexel, uRes, uTurn;
   varying vec2 vUv; varying vec3 vP;
   // where this pixel's sight line meets an upright screen facing the room
   vec2 onScreen(vec4 a, vec4 b) {
@@ -91,11 +91,37 @@ const FS = /* glsl */`
   }
   float inside(vec2 u) { vec2 s = step(vec2(0.0), u) * step(u, vec2(1.0)); return s.x * s.y; }
   float boxed(vec3 lo, vec3 hi) { vec3 q = max(lo - vP, vP - hi); return 1.0 - smoothstep(-0.02, 0.05, max(q.x, max(q.y, q.z))); }
+  float rnd(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+  // rain on the pane, in metres: which way each drop bends the light (xy), how much of a drop is here (z), and where one has wiped the mist (w)
+  vec4 beads(vec2 q, float s, float t, float keep) {
+    vec2 g = q / s, id = floor(g), f = fract(g) - 0.5; float n = rnd(id), m = rnd(id + 7.1); vec2 d = f - (vec2(n, m) - 0.5) * 0.6;
+    float life = fract(t * (0.05 + 0.08 * m) + n), r = (0.1 + 0.2 * rnd(id + 3.3)) * smoothstep(0.0, 0.06, life) * smoothstep(1.0, 0.7, life) * step(n, keep), l = length(d);
+    return vec4(d / max(r, 0.001), 1.0, 0.0) * smoothstep(r, r * 0.75, l) * step(0.01, r);
+  }
+  vec4 runs(vec2 q, float w, float t) {
+    float col = floor(q.x / w), n = rnd(vec2(col, 4.7)), H = 0.62; float y = q.y / H + t * (0.05 + 0.09 * n) + n * 9.0, row = floor(y), k = fract(y), m = rnd(vec2(col, row));
+    float x = (fract(q.x / w) - 0.5) * w - (m - 0.5) * w * 0.5 - sin(q.y * 34.0 + n * 40.0) * 0.0028 - sin(q.y * 11.0 + m * 9.0) * 0.004; if (m > 0.62) return vec4(0.0);
+    float ph = fract(t * (0.11 + 0.1 * m) + m * 5.0), head = 0.12 + 0.55 * (1.0 - ph) + 0.03 * sin(ph * 40.0), dy = (k - head) * H, r = 0.0044 + 0.0034 * m;
+    vec2 d = vec2(x, dy * (dy > 0.0 ? 0.55 : 1.0)); float drop = smoothstep(r, r * 0.7, length(d)), wipe = smoothstep(r * 0.95, r * 0.5, abs(x)) * step(0.0, dy) * smoothstep(0.26, 0.0, dy);
+    float b = fract(q.y / 0.013 + n * 3.0) - 0.5, br = 0.42 * smoothstep(0.3, 0.02, dy) * step(0.004, dy) * rnd(vec2(col, floor(q.y / 0.013 + n * 3.0))); vec2 e = vec2(x / 0.013, b); float bead = smoothstep(br, br * 0.7, length(e)) * step(0.05, br);
+    return vec4(d / r * drop + e / max(br, 0.01) * bead, max(drop, bead), wipe);
+  }
+  vec3 rain(vec3 dir, vec2 uv) {
+    vec2 q = (uEye + dir * ((2.76 - uEye.x) / dir.x)).yz; float t = uTime;
+    vec4 a = runs(q, 0.05, t), b = runs(q + 3.7, 0.083, t * 0.8), c = beads(q, 0.017, t, 0.5), e = beads(q + 9.1, 0.0085, t * 0.7, 0.55); vec4 d = a; if (b.z > d.z) d.xyz = b.xyz; if (d.z < 0.1) d.xyz = c.xyz; if (d.z < 0.1) d.xyz = e.xyz * 0.8;
+    float wipe = max(a.w, b.w); vec3 far = texture2D(uMap, uv, mix(2.6, 0.6, wipe)).rgb * mix(1.0, 0.92, wipe) + vec3(0.012, 0.014, 0.018) * (1.0 - wipe);
+    vec2 w = vec2(atan(dir.x, dir.y), dir.z / length(dir.xy)); float fall = 0.0;                                  // sheets of it outside, three deep
+    for (int i = 0; i < 3; i++) { float z = 26.0 + 22.0 * float(i); vec2 p = vec2(w.x * z * 3.2 + w.y * z * 0.16, w.y * z * 0.36 + t * (5.2 - float(i) * 0.8)); vec2 id = floor(p); float n = rnd(id + float(i) * 17.0); fall += step(0.72, n) * smoothstep(0.09, 0.0, abs(fract(p.x) - 0.2 - n * 0.6)) * smoothstep(0.0, 0.5, fract(p.y)) * smoothstep(1.0, 0.6, fract(p.y)) * (0.5 - 0.11 * float(i)); }
+    far += fall * (0.05 + far * 0.9);
+    if (d.z > 0.0) { vec2 bend = vec2(d.x, -d.y); vec3 in_ = texture2D(uMap, uv + bend * uTurn * 1.7, 1.4).rgb; float rim = dot(d.xy, d.xy); far = mix(far, in_ * (1.25 - 0.75 * rim) + smoothstep(0.35, 0.0, length(d.xy - vec2(-0.3, 0.42))) * 0.16, d.z * 0.92); }
+    return far;
+  }
   void main() {
     vec3 dir = vP - uEye;
     // leaves and curtain breathe a little
     vec2 uv = vUv; float leaf = smoothstep(1.85, 2.1, vP.x) * smoothstep(1.15, 1.35, vP.y) * smoothstep(0.55, 1.2, vP.z) * (1.0 - smoothstep(2.0, 2.2, vP.y));
     uv += leaf * vec2(sin(uTime * 0.9 + vP.z * 4.0 + vP.x * 6.0), 0.5 * sin(uTime * 0.7 + vP.x * 7.0)) * uTexel * 3.2;
+    { vec3 q = vP - uChest; uv.y -= uBreath * exp(-dot(q, q) * 14.0) * smoothstep(0.02, 0.13, vP.z) * 0.0085 / length(dir) * 57.3 * uTurn.y; }      // the dog's side rises and falls
     // focus: what you came to see is sharp, the rest falls off
     float coc = clamp(abs(1.0 / max(distance(vP, uCam), 0.15) - 1.0 / uFocus) * uAper, 0.0, 3.0);
     vec3 c = texture2D(uMap, uv, coc * 0.55).rgb;
@@ -106,9 +132,11 @@ const FS = /* glsl */`
       c = b / 9.0;
     }
 #endif
+    if (uSmear > 0.001) { vec3 b = c; for (int i = 1; i < 7; i++) b += texture2D(uMap, uv + vec2((float(i) - 3.5) * uSmear * uTurn.x, 0.0), 1.0).rgb; c = b / 7.0; }      // a quick turn of the head
+    vec4 mk = texture2D(uMask, vUv); float pane = smoothstep(0.35, 0.65, mk.g); if (pane > 0.0 && dir.x > 0.0) c = mix(c, rain(dir, uv), pane);
     // the part of the picture that moves: the dog, or the tone arm
     if (uMoveOn > 0.0) {
-      vec2 q = (vec2(vUv.x, 1.0 - vUv.y) - uMoveBox.xy) / uMoveBox.zw;
+      vec2 q = (vec2(uv.x, 1.0 - uv.y) - uMoveBox.xy) / uMoveBox.zw;
       if (inside(q) > 0.5) {
         vec2 e = smoothstep(vec2(0.0), vec2(0.05), q) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - q); vec2 k = clamp(q, 0.004, 0.996);
         vec3 a = texture2D(uMove, uMoveA.xy + k * uMoveA.zw).rgb, b = texture2D(uMove, uMoveB.xy + k * uMoveB.zw).rgb;
@@ -116,11 +144,6 @@ const FS = /* glsl */`
       }
     }
     c = 1.0 - pow(1.0 - c, uTint * uGain);       // open the exposure a little in the darker corners
-    // the name, woven into the rug
-    if (uNameOn > 0.0 && vP.z < 0.06) {
-      vec2 q = (vP.xy - uRug.xy) / uRug.zw;
-      if (inside(q) > 0.5) { float t = texture2D(uName, q).a, l0 = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(c, uInk * (l0 * 1.35 + 0.02), t * uNameOn * smoothstep(0.1, 0.3, l0)); }
-    }
     // the canvas on the easel: colour, and thick paint that catches the lamp
     {
       vec3 n = cross(uCvU, uCvV); float dn = dot(n, dir), t = dot(n, uCvO - uEye) / dn; vec3 p = uEye + dir * t, w = p - uCvO;
@@ -140,7 +163,7 @@ const FS = /* glsl */`
         else if (r > 0.054) { c *= 1.0 + 0.16 * sin(an * 2.0 + r * 30.0) * smoothstep(0.054, 0.08, r); c += smoothstep(0.9992, 1.0, sin(an * 3.0 + r * 70.0)) * 0.05; }
       }
     }
-    float m = smoothstep(0.35, 0.65, texture2D(uMask, vUv).r);
+    float m = smoothstep(0.35, 0.65, mk.r);
     if (m > 0.0) {
       vec2 a = (onScreen(uMon[0], uMon[1]) - 0.5) * 0.985 + 0.5, b = (onScreen(uTel[0], uTel[1]) - 0.5) * 0.99 + 0.5;   // a hair oversize, so none of the rendered picture shows round the edge
       if (inside(a) > 0.5) c = mix(c, mix(texture2D(uShotA, a).rgb, texture2D(uShotB, a).rgb, uMix) * (uRec > 0.0 ? 0.12 : 0.92), m);
@@ -200,19 +223,13 @@ async function init() {
     uTel: { value: [new THREE.Vector4(TV[0], TV[1], TV[2], 0), new THREE.Vector4(TV[3], TV[4], 0, 0)] },
     uLo: { value: [new THREE.Vector3(9, 9, 9), new THREE.Vector3(9, 9, 9)] }, uHi: { value: [new THREE.Vector3(9, 9, 9), new THREE.Vector3(9, 9, 9)] },
     uGlow: { value: 0 }, uLight: { value: reduce ? 1 : 0 }, uTime: { value: 0 }, uFocus: { value: 3 }, uAper: { value: 0 }, uCam: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(1, 1) },
-    uName: { value: black }, uNameOn: { value: 0 }, uRug: { value: new THREE.Vector4(...RUG) }, uInk: { value: new THREE.Vector3(1.0, 0.76, 0.07) },
+    uChest: { value: new THREE.Vector3(...CHEST) }, uBreath: { value: 0 }, uSmear: { value: 0 },
     uPaint: { value: black }, uThick: { value: black }, uCvO: { value: new THREE.Vector3(...CANVAS[0]) }, uCvU: { value: new THREE.Vector3(...CANVAS[1]) }, uCvV: { value: new THREE.Vector3(...CANVAS[2]) },
     uLabel: { value: black }, uDisc: { value: new THREE.Vector3(...RECORD) }, uSpin: { value: 0 },
   };
-  /* ---- the painting, the record's label, the name on the rug ---- */
-  const oil = createPaint(); shared.uPaint.value = tex(oil.color, true); shared.uThick.value = tex(oil.thick, true);
+  /* ---- the painting (room-src/paint_dog.py), the record's label ---- */
+  Promise.all(['painting', 'painting-t'].map((n) => loadImage(`assets/room/${n}.webp`))).then(([a, b]) => { shared.uPaint.value = tex(a, true); shared.uThick.value = tex(b, true); }).catch(() => {});
   const label = document.createElement('canvas'); label.width = label.height = 256; shared.uLabel.value = tex(label, true);
-  function weave() {                            // set to the exact size of its patch, whatever the font does
-    const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d'), t = 'Gourav Sharma'; g.font = '900 400px "Archivo", sans-serif'; if ('fontStretch' in g) g.fontStretch = 'expanded'; if ('letterSpacing' in g) g.letterSpacing = '-18px';
-    const m = g.measureText(t), a = m.actualBoundingBoxAscent, b = m.actualBoundingBoxDescent, w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft; g.setTransform(2020 / w, 0, 0, 496 / (a + b), 14, 8); g.fillText(t, m.actualBoundingBoxLeft, a);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 5200; i++) { g.globalAlpha = Math.random() * 0.35; g.fillRect(Math.random() * 2048, Math.random() * 512, 2 + Math.random() * 7, 1.5); }      // wool, not vinyl
-    shared.uName.value = tex(c, true);
-  }
   const video = document.createElement('video');
   Object.assign(video, { src: 'assets/hero-reel.mp4', muted: true, loop: true, playsInline: true, autoplay: true });
   video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
@@ -243,7 +260,7 @@ async function init() {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const m = new THREE.Mesh(geo, new THREE.RawShaderMaterial({
       vertexShader: VS, fragmentShader: (small ? '' : '#define FOCUS\n') + FS, transparent: true, side: THREE.DoubleSide,
-      uniforms: { ...shared, uMap: { value: tex(img, true) }, uMask: { value: tex(maskImg) }, uEye: { value: new THREE.Vector3(...v.pos) }, uAlpha: { value: 1 }, uGain: { value: v.gain || 1 }, uTint: { value: new THREE.Vector3(...(v.tint || [1, 1, 1])) }, uTexel: { value: new THREE.Vector2(1 / img.width, 1 / img.height) }, uTol: { value: v === VIEWS.paint ? 0.9 : 0.16 }, uRec: { value: v === VIEWS.player || v === VIEWS.paint ? 1 : 0 },
+      uniforms: { ...shared, uMap: { value: tex(img, true) }, uMask: { value: tex(maskImg) }, uEye: { value: new THREE.Vector3(...v.pos) }, uAlpha: { value: 1 }, uGain: { value: v.gain || 1 }, uTint: { value: new THREE.Vector3(...(v.tint || [1, 1, 1])) }, uTexel: { value: new THREE.Vector2(1 / img.width, 1 / img.height) }, uTurn: { value: new THREE.Vector2(1 / v.lon, 1 / v.lat) }, uTol: { value: v === VIEWS.paint ? 0.9 : 0.16 }, uRec: { value: v === VIEWS.player || v === VIEWS.paint ? 1 : 0 },
         uMove: { value: black }, uMoveBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uMoveA: { value: new THREE.Vector4() }, uMoveB: { value: new THREE.Vector4() }, uMoveMix: { value: 0 }, uMoveOn: { value: 0 } },
     }));
     m.frustumCulled = false;
@@ -264,28 +281,51 @@ async function init() {
   /*  camera: one place to stand per object, plus the middle of the room       */
   /* ------------------------------------------------------------------------ */
   const portrait = () => innerWidth / innerHeight < 0.8;
+  const angles = (d) => ({ yaw: Math.atan2(d[0], d[1]) / RAD, pitch: Math.atan2(d[2], Math.hypot(d[0], d[1])) / RAD });
+  const HOME_AIM = [-0.2, 2.1, 1.0];
   function stand(name, b) {                    // a render to stand in, and (for a beat) where to look from there
     const v = VIEWS[name];
-    if (!b) return { pos: v.pos.slice(), yaw: portrait() ? -18 : v.yaw, pitch: portrait() ? -17 : -16.5, fov: portrait() ? 66 : 58, focus: 3.4 };
+    if (!b) return { pos: v.pos.slice(), yaw: portrait() ? -18 : 1, pitch: portrait() ? -17 : -14, fov: portrait() ? 66 : 61, focus: 3.4, aim: HOME_AIM };
     const d = b.aim.map((a, i) => a - v.pos[i]);
-    return { pos: v.pos.slice(), yaw: Math.atan2(d[0], d[1]) / RAD, pitch: Math.atan2(d[2], Math.hypot(d[0], d[1])) / RAD, fov: portrait() ? Math.min(72, b.fov * 1.55) : b.fov, focus: Math.hypot(...d) };
+    const a = angles(d), fov = portrait() ? Math.min(v.lat - 3, b.fov * 1.55) : b.fov, m = (v.lat - fov) / 2 - 1; a.pitch = clamp(a.pitch, v.pitch - m, v.pitch + m);
+    return { pos: v.pos.slice(), ...a, fov, focus: Math.hypot(...d), aim: b.aim };
   }
-  const cur = stand('home');
-  let from = null, to = cur, t0 = 0, dur = 1, active = 'home', prev = 'home', beat = null, zoom = 0;
+  /* `cur` is where you stand in the picture you are in. On the way to another one, `old` keeps standing in the last picture: each is only
+     ever drawn from the spot it was rendered from, so nothing smears, and the two are matched on the object you are walking up to. */
+  let cur = stand('home'), old = null, from = null, to = cur, t0 = 0, dur = 1, active = 'home', prev = 'home', beat = null, zoom = 0, mag = 1, magTo = 1;
   const look = { x: 0, y: 0, vx: 0, vy: 0 };          // where the visitor has dragged to, in degrees from the spot's own aim
+  const zoomed = (f) => 2 * Math.atan(Math.tan(f * RAD / 2) / mag) / RAD;
   function fly(name, b) {
     const id = ++want;
     load(name).then(() => {
       if (want !== id) return;
-      from = { pos: cur.pos.slice(), yaw: cur.yaw + look.x, pitch: cur.pitch + look.y, fov: cur.fov };
-      cur.focus = stand(name, b).focus; look.x = look.y = look.vx = look.vy = 0; look.back = 0;
-      const same = name === active; beat = b || null;
-      to = stand(name, b); t0 = performance.now(); if (!same) { prev = active; active = name; } else if (spots[name].alpha < 1) spots[name].alpha = 1;
-      dissolve = !same; dur = reduce ? 1 : same ? 1100 : prev === 'home' || name === 'home' ? 1700 : 1500;
+      const half = from && from.other && spots[active].alpha < 0.5, was = beat;      // turned back before the last picture had properly appeared
+      const at = half ? old : { pos: cur.pos.slice(), yaw: cur.yaw + look.x, pitch: cur.pitch + look.y, fov: zoomed(cur.fov), focus: cur.focus, aim: cur.aim };
+      look.x = look.y = look.vx = look.vy = 0; look.back = 0; mag = magTo = 1; if (half) active = prev;
+      const same = name === active; beat = b || null; to = stand(name, b); t0 = performance.now(); from = { ...at, other: !same };
+      if (!same) { prev = active; active = name; old = at; cur = { ...to }; from.pin = name === 'home' ? (was || { aim: at.aim }).aim : prev === 'home' ? to.aim : null; from.turn = Math.sign(((to.yaw - at.yaw + 540) % 360) - 180) || 1; }
+      else { old = null; cur = { ...at }; }
+      dur = reduce ? 1 : same ? 1100 : from.pin ? 1500 : 950;
       for (const k in spots) if (k !== prev && k !== name) spots[k].alpha = 0;
     }).catch((e) => console.warn('room view missing', e));
   }
-  let want = 0, dissolve = false;
+  let want = 0;
+  const widest = (v) => Math.min(v.lat - 8, 2 * Math.atan(Math.tan(Math.min(80, v.lon / 2 - 5) * RAD) / camera.aspect) / RAD);
+  const turnTo = (a, b, k) => a + (((b - a + 540) % 360) - 180) * k;
+  function walk(k) {                           // k: 0..1 of the way
+    const e = ease(k), A = from;
+    if (!A.other) { const t = to; for (let i = 0; i < 3; i++) cur.pos[i] = lerp(A.pos[i], t.pos[i], e); cur.yaw = turnTo(A.yaw, t.yaw, e); cur.pitch = lerp(A.pitch, t.pitch, e); cur.fov = lerp(A.fov, t.fov, e); cur.focus = lerp(A.focus, t.focus, e); return 1; }
+    if (!A.pin) {                              // between two close-ups: a quick turn of the head
+      const u = k * k, w = 1 - (1 - k) * (1 - k), room = (n, p, side) => clamp((VIEWS[n].lon / 2 - Math.atan(Math.tan(p.fov * RAD / 2) * camera.aspect) / RAD - 2) - (p.yaw - VIEWS[n].yaw) * side, 4, 24);      // never past the edge of the picture
+      old = { ...A, yaw: A.yaw + room(prev, A, A.turn) * A.turn * u }; cur = { ...to, yaw: to.yaw - room(active, to, -A.turn) * A.turn * (1 - w) }; shared.uSmear.value = 1.5 * Math.sin(k * Math.PI) ** 2; return smooth(0.3, 0.66, k);
+    }
+    const dir = (p) => A.pin.map((q, i) => q - p[i]), dA = dir(A.pos), dB = dir(to.pos), lA = Math.hypot(...dA), lB = Math.hypot(...dB), tan = (f) => Math.tan(f * RAD / 2), wA = tan(A.fov) * lA, wB = tan(to.fov) * lB, w = Math.exp(lerp(Math.log(wA), Math.log(wB), e));
+    const fit = (v, l) => Math.min(widest(v), 2 * Math.atan(w / l) / RAD), aA = angles(dA), aB = angles(dB), kA = smooth(0, 0.62, k), kB = smooth(0.38, 1, k);
+    old = { ...A, yaw: turnTo(A.yaw, aA.yaw, kA), pitch: lerp(A.pitch, aA.pitch, kA), fov: fit(VIEWS[prev], lA), focus: lerp(A.focus, lA, kA) };
+    cur = { ...to, yaw: turnTo(aB.yaw, to.yaw, kB), pitch: lerp(aB.pitch, to.pitch, kB), fov: lerp(fit(VIEWS[active], lB), to.fov, smooth(0.85, 1, k)), focus: lerp(lB, to.focus, kB) };
+    const near = active === 'home' ? lA : lB, match = tan(widest(VIEWS[active === 'home' ? prev : active])) * near, at = clamp(Math.log(match / wA) / Math.log(wB / wA), 0.12, 0.8);      // the moment both pictures can show it the same size
+    return active === 'home' ? smooth(at - 0.24, at - 0.02, e) : smooth(at, at + 0.2, e);
+  }
 
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false); renderer.getDrawingBufferSize(shared.uRes.value); root.classList.toggle('room-rug', !portrait()); camera.aspect = innerWidth / innerHeight;
@@ -295,32 +335,45 @@ async function init() {
 
   /* ---- drag to look around ---- */
   const limits = () => {
-    const v = VIEWS[active], hf = 2 * Math.atan(Math.tan(cur.fov * RAD / 2) * camera.aspect) / RAD, near = active === 'home' ? 1 : 0.32;
-    const x = Math.max(4, (v.lon - hf) / 2 - 2) * near, y = Math.max(2, (v.lat - cur.fov) / 2 - 3) * (active === 'home' ? 0.8 : 0.5);
-    return { x0: v.yaw - x - (active === 'home' ? cur.yaw : v.yaw), x1: v.yaw + x - (active === 'home' ? cur.yaw : v.yaw), y };
+    const v = VIEWS[active], f = zoomed(cur.fov), hf = 2 * Math.atan(Math.tan(f * RAD / 2) * camera.aspect) / RAD, home = active === 'home', free = home ? 1 : clamp((mag - 1) / 0.6), s = Math.abs(shift) * hf * free;
+    const x = Math.max(4, (v.lon - hf) / 2 - 2 - s), y = Math.max(2, (v.lat - f) / 2 - 3), tie = (lo, hi) => (lo < hi ? [lo, hi] : [(lo + hi) / 2, (lo + hi) / 2]);
+    const [x0, x1] = tie(v.yaw - x - cur.yaw, v.yaw + x - cur.yaw), [y0, y1] = tie(v.pitch - y - cur.pitch, v.pitch + y - cur.pitch);
+    return { x0: lerp(Math.max(-x * 0.32, Math.min(0, x0)), x0, free), x1: lerp(Math.min(x * 0.32, Math.max(0, x1)), x1, free), y0: lerp(Math.max(-y * 0.5, Math.min(0, y0)), y0, home ? 0.8 : free), y1: lerp(Math.min(y * 0.5, Math.max(0, y1)), y1, home ? 0.8 : free) };
   };
-  let drag = null, moved = 0;
-  /* ---- a brush, when the pointer is on the canvas and that is what you came for ---- */
-  const cv = { o: new THREE.Vector3(...CANVAS[0]), u: new THREE.Vector3(...CANVAS[1]), v: new THREE.Vector3(...CANVAS[2]) }; cv.n = cv.u.clone().cross(cv.v);
-  function onCanvas(e, loose) {
-    if (!stage.key || stage.beat.use !== 'paint' || from) return null;
-    setNdc(e); ray.setFromCamera(ndc, camera); const o = ray.ray.origin, d = ray.ray.direction, O = new THREE.Vector3(o.x, -o.z, o.y), D = new THREE.Vector3(d.x, -d.z, d.y), t = cv.o.clone().sub(O).dot(cv.n) / D.dot(cv.n), w = O.addScaledVector(D, t).sub(cv.o);
-    const u = w.dot(cv.u) / cv.u.lengthSq(), v = w.dot(cv.v) / cv.v.lengthSq(); return t > 0 && (loose || (u > 0 && u < 1 && v > 0 && v < 1)) ? [u, v] : null;
+  /* ---- zoom: pinch, ⌘/ctrl + wheel, double click, + and −, towards whatever is under the pointer ---- */
+  const zoomBox = document.querySelector('.room-zoom'), fingers = new Map(); let pinch = 0, aimAt = { x: 0, y: 0 };
+  function setZoom(m, x = 0, y = 0) { if (from || zoom) return; magTo = clamp(m, 1, 5); aimAt = { x, y }; sweep = 0; look.back = 0; root.classList.add('room-dragged'); }
+  function zoomStep(dt) {
+    if (Math.abs(magTo - mag) < 0.002) mag = magTo; else {
+      const off = () => { const t = Math.tan(zoomed(cur.fov) * RAD / 2); return [Math.atan(aimAt.x * t * camera.aspect) / RAD, Math.atan(aimAt.y * t) / RAD]; };
+      const a = off(); mag = Math.exp(lerp(Math.log(mag), Math.log(magTo), damp(11, dt))); const b = off(); look.x += a[0] - b[0]; look.y += a[1] - b[1];
+      if (magTo === 1) { look.x *= 1 - damp(5, dt); look.y *= 1 - damp(5, dt); }
+    }
+    root.classList.toggle('room-zoomed', magTo > 1.12); if (zoomBox) zoomBox.children[1].disabled = magTo <= 1;
+    if (mag > 1.3 && !from) sharpen(active);
   }
-  let painting = false, painted = 0;
-  canvas.addEventListener('pointerdown', (e) => {
-    const p = onCanvas(e); if (!p) return; painting = true; oil.down(...p); try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
-  });
+  function sharpen(k) {                        // a bigger picture of this view, only while somebody is looking closely
+    const s = spots[k]; if (!s || s.fine || !s.ok) return; s.fine = 1;
+    loadImage(`assets/room/${k}${small ? '' : '-hd'}.webp`).then((im) => { if (active !== k) { s.fine = 0; return; } const big = renderer.capabilities.maxTextureSize; if (im.width > big) return; s.low = [s.u.uMap.value, s.u.uTexel.value.clone()]; const t = tex(im, true); renderer.initTexture(t); s.u.uMap.value = t; s.u.uTexel.value.set(1 / im.width, 1 / im.height); s.fine = 2; }).catch(() => {});
+  }
+  function relax() { for (const k in spots) { const s = spots[k]; if (s.fine === 2 && k !== active && !from) { s.u.uMap.value.dispose(); s.u.uMap.value = s.low[0]; s.u.uTexel.value.copy(s.low[1]); s.fine = 0; } } }
+  const ndcOf = (x, y) => [(x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1];
+  addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(magTo * Math.exp(-clamp(e.deltaY, -60, 60) * 0.012), ...ndcOf(e.clientX, e.clientY)); }
+    else if (magTo > 1.02) { e.preventDefault(); setZoom(magTo * Math.exp(-clamp(e.deltaY, -80, 80) * 0.004), ...ndcOf(e.clientX, e.clientY)); }      // zoomed in, the wheel zooms; back at 1 it walks again
+  }, { passive: false });
+  let g0 = 1; addEventListener('gesturestart', (e) => { e.preventDefault(); g0 = magTo; }); addEventListener('gesturechange', (e) => { e.preventDefault(); setZoom(g0 * e.scale, ...ndcOf(e.clientX, e.clientY)); });      // Safari's trackpad
+  canvas.addEventListener('dblclick', (e) => { if (!pick()) setZoom(magTo > 1.1 ? 1 : 2.4, ...ndcOf(e.clientX, e.clientY)); });
+  if (zoomBox) zoomBox.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setZoom(magTo * (b === zoomBox.children[0] ? 1.6 : 1 / 1.6)); });
+  const spread = () => { const [a, b] = [...fingers.values()]; return [Math.hypot(a.x - b.x, a.y - b.y), ...ndcOf((a.x + b.x) / 2, (a.y + b.y) / 2)]; };
+  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { pinch = magTo / spread()[0]; moved = 99; } });
+  addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2 && pinch) { const [d, x, y] = spread(); setZoom(pinch * d, x, y); mag = magTo; } });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = 0; });
+  let drag = null, moved = 0;
+  canvas.addEventListener('pointerdown', (e) => { if (fingers.size > 1) { drag = null; return; } drag = { x: e.clientX, y: e.clientY }; moved = 0; look.vx = look.vy = 0; look.back = 0; sweep = 0; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} root.classList.add('room-drag'); });
   canvas.addEventListener('pointermove', (e) => {
-    if (!painting) { root.classList.toggle('room-brush', !!onCanvas(e)); return; }
-    (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).concat(e).forEach((q) => { const p = onCanvas(q, true); if (p) oil.move(...p); });
-  });
-  const lay = () => { if (painting) { painting = false; painted = performance.now(); oil.up(); } };
-  canvas.addEventListener('pointerup', lay); canvas.addEventListener('pointercancel', lay);
-  canvas.addEventListener('pointerdown', (e) => { if (painting) return; drag = { x: e.clientX, y: e.clientY }; moved = 0; look.vx = look.vy = 0; look.back = 0; sweep = 0; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} root.classList.add('room-drag'); });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const k = cur.fov / innerHeight, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag || fingers.size > 1) return;
+    const k = zoomed(cur.fov) / innerHeight, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
     look.x -= dx * k; look.y += dy * k; look.vx = -dx * k * 60; look.vy = dy * k * 60;
     if (moved > 40) root.classList.add('room-dragged');           // they have found it: drop the hint
@@ -334,6 +387,8 @@ async function init() {
     if (k && THINGS[k].act === 'lamp') { lit = !lit; THINGS.lamp.hint = lit ? 'Lights off' : 'Lights on'; hovered = null; }
     else if (k === 'dog' && stage.key && stage.beat.use === 'dog') pet = performance.now();
     else if (k === 'records' && stage.key === 'records') player.toggle();
+    else if (k === 'words' && stage.key === 'words') tvPlay();
+    else if (stage.key && mag > 1.1) return;
     else if (stage.key === 'work' && k === 'work') { if (stage.beat.href) stage.el.querySelector('[data-dive]').click(); }
     else if (k) activate(k);
   });
@@ -376,25 +431,24 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
     b.addEventListener('mouseleave', () => { navHover = null; });
   });
 
-  /* ---- the hands: brushes, records ---- */
-  let lit = true, pet = -1e9, wake = 0, wag = 0, arm = 0, spin = 0;
+  /* ---- the hands: records, the TV ---- */
+  let lit = true, pet = -1e9, wake = 0, wag = 0, arm = 0, spin = 0, blink = 3, near_ = 0, roused = 0;
   const player = createPlayer(sound), soundBtn = document.querySelector('.room-sound');
   function sound() {
+    if (player.playing && !video.muted) { video.muted = true; tvKeys(); }                    // one thing plays at a time
     const r = RECORDS[player.track]; drawLabel(label, player.track); shared.uLabel.value.needsUpdate = true;
     if (soundBtn) { soundBtn.textContent = player.playing ? `Pause “${r.name}”` : player.failed ? 'The record would not play' : 'Play a record'; soundBtn.setAttribute('aria-pressed', player.playing); }
     document.querySelectorAll('[data-disc]').forEach((b) => b.setAttribute('aria-pressed', player.playing && +b.dataset.disc === player.track));
   }
   if (soundBtn) soundBtn.addEventListener('click', () => player.toggle());
-  function tool() {
-    document.querySelectorAll('[data-oil]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.oil === oil.oil)); document.querySelectorAll('[data-brush]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.brush === oil.brush));
-    const d = [14, 26, 46][oil.brush], c = `rgb(${OILS[oil.oil].c})`; canvas.style.setProperty('--brush', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${d}' height='${d}'><circle cx='${d / 2}' cy='${d / 2}' r='${d / 2 - 1.5}' fill='${c}' fill-opacity='.75' stroke='white' stroke-width='1.5'/></svg>`)}") ${d / 2} ${d / 2}, crosshair`);
-  }
+  let tvOff = false;
+  const tvKeys = () => document.querySelectorAll('[data-tv]').forEach((b) => { const loud = b.dataset.tv === 'sound'; b.textContent = loud ? (video.muted ? 'TV sound on' : 'TV sound off') : tvOff ? 'Play TV' : 'Pause TV'; b.setAttribute('aria-pressed', loud ? !video.muted : tvOff); });
+  function tvPlay(on = tvOff) { tvOff = !on; if (on) video.play().catch(() => {}); else video.pause(); tvKeys(); }
+  function tvSound() { video.muted = !video.muted; if (!video.muted) { player.pause(); if (tvOff) tvPlay(true); } tvKeys(); }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-tv]'); if (b) { if (b.dataset.tv === 'sound') tvSound(); else tvPlay(); } });
   document.querySelector('.room-stage').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.disc) player.toggle(+d.disc);
-    if (d.oil) { oil.oil = +d.oil; tool(); } if (d.brush) { oil.brush = +d.brush; tool(); }
-    if (d.paint === 'clean') oil.clean();
-    if (d.paint === 'save') { const a = document.createElement('a'); a.download = 'painted-in-gouravs-room.png'; a.href = oil.color.toDataURL('image/png'); a.click(); }
   });
   document.querySelector('.room-stage').addEventListener('input', (e) => { if (e.target.dataset.volume != null) player.setVolume(e.target.value / 100); });
 
@@ -404,10 +458,10 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
       sweep = 0; root.classList.add('room-near', 'room-open'); mark(key); fly(b.view, b);
       if (b.shot != null) showShot(b.shot);
       history.replaceState(null, '', '#' + (b.id || key));
-      if (b.use === 'paint') setTimeout(tool, 0); if (b.use === 'record') setTimeout(() => { sound(); const v = document.querySelector('[data-volume]'); if (v) v.value = player.volume * 100; }, 0); root.classList.remove('room-brush');
+      setTimeout(tvKeys, 0); if (b.use === 'record') setTimeout(() => { sound(); const v = document.querySelector('[data-volume]'); if (v) v.value = player.volume * 100; }, 0);
       const n = stage && stage.S[key][i + 1]; if (n) load(n.view).catch(() => {});
     },
-    busy: (end) => painting || (!!end && performance.now() - painted < 400),
+    busy: () => magTo > 1.02 || fingers.size > 1,
     onClose: () => close(),
     onDive(href) {                              // into the monitor, then on to the case study
       if (reduce) { location.href = href; return; }
@@ -426,7 +480,8 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
   }
   document.querySelectorAll('.room-places [data-go]').forEach((b) => b.addEventListener('click', () => activate(b.dataset.go)));
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') { if (magTo > 1.05) setZoom(1); else close(); }
+    if (!e.metaKey && !e.ctrlKey && !/input/i.test(e.target.tagName)) { if (e.key === '+' || e.key === '=') setZoom(magTo * 1.4); if (e.key === '-') setZoom(magTo / 1.4); if (e.key === '0') setZoom(1); }
     if (stage.key || /input|textarea/i.test(e.target.tagName)) return;
     if (e.key === 'ArrowLeft') { look.vx = -70; sweep = 0; } if (e.key === 'ArrowRight') { look.vx = 70; sweep = 0; }
   });
@@ -446,18 +501,22 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
     const s = spots[view]; if (!s || !s.m) return; const { cols, rows } = s.m, at = (v, i) => v.set((i % cols) / cols, Math.floor(i / cols) / rows, 1 / cols, 1 / rows); at(s.u.uMoveA.value, a); at(s.u.uMoveB.value, b); s.u.uMoveMix.value = k; s.u.uMoveOn.value = on;
   }
   let dogOn = 0;
-  function liveDog(now, dt) {                    // breathing; lifts its head when you come near, wags when you stroke it
-    const near = hovered === 'dog' || (stage.key && stage.beat.use === 'dog' && !from && pick() === 'dog'), petted = now - pet < 3600, up = near || petted;
-    wake = clamp(wake + (up ? dt / 0.9 : -dt / 1.6)); wag += dt * (petted ? 2.1 : 0.9); dogOn = Math.min(1, dogOn + dt); let a, b, k;
-    if (wake <= 0) { const p = (0.5 - 0.5 * Math.cos(now / 620)) * 3; a = Math.floor(Math.min(2.999, p)); b = a + 1; k = p - a; }
-    else if (wake < 1 || !(petted || wag % 4 < 2)) { const p = wake * 10; a = Math.floor(Math.min(9.999, p)); k = p - a; b = a + 4; a = a ? a + 3 : 1; }
-    else { const p = (wag * 6) % 6; a = 14 + Math.floor(p); b = 14 + (Math.floor(p) + 1) % 6; k = p % 1; }
+  function liveDog(now, dt) {                    // breathes all the time (in the shader); lifts its head when you come near, wags when you stroke it. Every frame shown is next to the last one, so nothing jumps
+    shared.uBreath.value = reduce ? 0 : (0.5 - 0.5 * Math.cos(now / 540)) ** 1.3 * (1 - 0.5 * wake);
+    if (hovered === 'dog' || (stage.key && stage.beat.use === 'dog' && !from && pick() === 'dog')) near_ = now;      // a moment's grace, so a passing pointer never makes it twitch
+    const petted = now - pet < 3600, up = now - near_ < 700 || petted, wagging = wag > 0; dogOn = Math.min(1, dogOn + dt * 2); let a, b, k;
+    if (up && wake < 1) roused = now;
+    wake = up || wagging ? Math.min(1, wake + dt / 1.15) : Math.max(0, wake - dt / 1.9);
+    if (wake < 1) { const p = wake * 15; a = Math.floor(Math.min(14.999, p)); b = a + 1; k = p - a; wag = 0; blink = 2.4; }
+    else if (wagging || petted || now - roused < 1500) { const w = wag; wag += dt * (petted ? 2.2 : 1.6); if (Math.floor(wag) > Math.floor(w) && !(petted || now - roused < 1500)) { wag = 0; a = b = 16; k = 0; } else { const p = (wag % 1) * 8; a = 16 + Math.floor(p); b = 16 + (Math.floor(p) + 1) % 8; k = p % 1; } }
+    else { blink -= dt; if (blink < 0) blink = 2.6 + Math.random() * 3; const t = blink < 0.2 ? 1 - Math.abs(blink - 0.1) / 0.1 : 0; if (t < 0.5) { a = 15; b = 24; k = t * 2; } else { a = 24; b = 25; k = t * 2 - 1; } }
     frame('home', a, b, k, dogOn); frame('dog', a, b, k, dogOn);
   }
   function liveRecord(dt) {
     spin -= dt * 3.4907 * player.speed; shared.uSpin.value = spin; arm += ((player.playing ? 1 : 0) - arm) * damp(4, dt);
     const p = player.progress * 2, a = Math.floor(Math.min(1.999, p)); frame('player', a, a + 1, smooth(0.35, 0.65, p - a), smooth(0.05, 0.95, arm));
     const c = cur.pos, d = Math.hypot(c[0] - RECORD[0], c[1] - RECORD[1], c[2] - RECORD[2]); player.setNear(clamp(1.15 - d / 4.6, 0.12, 1));
+    const v = clamp(1.25 - Math.hypot(c[0] - TV[0], c[1] - TV[1]) / 4.4, 0.3, 1); if (!video.muted && Math.abs(video.volume - v) > 0.01) video.volume += (v - video.volume) * damp(4, dt);
   }
   /* ---- dust in the lamplight ---- */
   const dust = (() => {
@@ -470,7 +529,7 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
       fragmentShader: `precision mediump float; varying float a; uniform float uLight; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.82, 0.58) * max(a, 0.0) * uLight * 0.4 * smoothstep(0.5, 0.1, d), 1.0); }` });
     const q = new THREE.Points(g, m); q.frustumCulled = false; const sc = new THREE.Scene(); sc.add(q); return sc;
   })();
-  let last = performance.now(), born = 0, sweep = reduce ? 0 : 1, shift = 0, lift = 0, shotA = 0, shotB = -1, shotK = 0, shotT = 0, ready = 0;
+  let lean = 0, focus = 3; let last = performance.now(), born = 0, sweep = reduce ? 0 : 1, shift = 0, lift = 0, shotA = 0, shotB = -1, shotK = 0, shotT = 0, ready = 0;
   function showShot(i) { shotT = 0; if (i === (shotB >= 0 ? shotB : shotA) || !shots[i]) { wantShot = i; return; } if (shotB >= 0) { shotA = shotB; shared.uShotA.value = shots[shotA]; } shotB = i; shotK = 0; wantShot = i; shared.uShotB.value = shots[i]; shared.uMix.value = 0; }
   let wantShot = 0;
   const lerp = (a, b, k) => a + (b - a) * k, damp = (r, dt) => (reduce ? 1 : 1 - Math.exp(-dt * r));
@@ -478,22 +537,18 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     const age = (now - born) / 1000;
 
-    // walk between spots, dissolving from one render to the next on the way
+    // walk between spots: match the two pictures on the object, and dissolve while they agree
     if (from) {
-      const k = clamp((now - t0) / dur), e = ease(k);
-      const turn = ((to.yaw - from.yaw + 540) % 360) - 180;
-      for (let i = 0; i < 3; i++) cur.pos[i] = lerp(from.pos[i], to.pos[i], e);
-      cur.yaw = from.yaw + turn * e; cur.pitch = lerp(from.pitch, to.pitch, e); cur.fov = lerp(from.fov, to.fov, e);
-      spots[active].alpha = dissolve ? smooth(0.42, 0.78, k) : 1;
-      if (k >= 1) { from = null; Object.assign(cur, to); }
+      const k = clamp((now - t0) / dur); spots[active].alpha = walk(k);
+      if (k >= 1) { from = old = null; cur = { ...to }; spots[active].alpha = 1; shared.uSmear.value = 0; relax(); }
     } else if (spots[active] && spots[active].ok) spots[active].alpha = 1;
 
     // looking around
     if (!from) {
-      const L = limits();
+      zoomStep(dt); const L = limits();
       if (!drag) { look.x += look.vx * dt; look.y += look.vy * dt; look.vx *= Math.exp(-dt * 4); look.vy *= Math.exp(-dt * 4); }
       if (look.back) { look.x *= Math.exp(-dt * 5); look.y *= Math.exp(-dt * 5); }
-      const cx = clamp(look.x, L.x0, L.x1), cy = clamp(look.y, -L.y, L.y), give = drag ? 0.25 : 1 - Math.exp(-dt * 12);
+      const cx = clamp(look.x, L.x0, L.x1), cy = clamp(look.y, L.y0, L.y1), give = drag ? 0.25 : 1 - Math.exp(-dt * 12);
       look.x += (cx - look.x) * give; look.y += (cy - look.y) * give;
     }
     ptr.x += (ptr.tx - ptr.x) * damp(3, dt); ptr.y += (ptr.ty - ptr.y) * damp(3, dt);
@@ -505,23 +560,21 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
     }
     const sw = sweep ? (1 - ease(clamp((age - 0.6) / 3.2))) : 0;
 
-    const par = small ? 0 : active === 'home' ? 1 : 0.45, br = reduce ? 0 : Math.sin(now / 2600) * 0.006;
-    const yaw = (cur.yaw + look.x + ptr.x * 1.6 * par - sw * (portrait() ? 34 : 24)) * RAD, pitch = (cur.pitch + look.y + ptr.y * 1.1 * par + sw * 3) * RAD;
-    const side = ptr.x * 0.07 * par + (look.x / 60) * (active === 'home' ? 0.12 : 0.05);
-    const x = cur.pos[0] + Math.cos(cur.yaw * RAD) * side, y = cur.pos[1] - Math.sin(cur.yaw * RAD) * side - sw * 0.12, z = cur.pos[2] + ptr.y * 0.035 * par + br;
-    camera.position.set(x, z, -y); shared.uCam.value.set(x, y, z); shared.uTime.value = now / 1000 % 1000;
-    { const h = active === 'home' || (stage.key && stage.beat.use === 'paint'); shared.uAper.value += ((h ? 0.6 : 2.4) - shared.uAper.value) * damp(3, dt); shared.uFocus.value += ((cur.focus || 3) - shared.uFocus.value) * damp(from ? 2 : 4, dt); }
-    shared.uNameOn.value += ((portrait() ? 0 : active === 'home' ? 1 : 0.0) - shared.uNameOn.value) * damp(5, dt);
-    if (oil.dirty) { oil.dirty = false; shared.uPaint.value.needsUpdate = shared.uThick.value.needsUpdate = true; }
-    liveDog(now, dt); liveRecord(dt);
-    camera.lookAt(x + Math.sin(yaw) * Math.cos(pitch), z + Math.sin(pitch), -(y + Math.cos(yaw) * Math.cos(pitch)));
-    camera.fov = cur.fov; camera.aspect = innerWidth / innerHeight;
-    // keep the object clear of the lettering, and push into the monitor on the way to a case study
-    const at = stage.key ? stage.beat.at : '', wide = innerWidth > 860;
-    shift += ((wide ? { left: -0.2, right: 0.2 }[at] || 0 : 0) - shift) * damp(3.4, dt); lift += ((!at ? 0 : wide ? (at === 'low' ? 0.13 : 0) : 0.2) - lift) * damp(3.4, dt);
-    if (zoom) { zoom = Math.min(1, zoom + dt / 0.8); const z = ease(zoom); camera.fov = lerp(cur.fov, 7, z); }
-    const q = 1 - ease(clamp(zoom)); camera.setViewOffset(innerWidth, innerHeight, shift * q * innerWidth, lift * q * innerHeight, innerWidth, innerHeight);
-    camera.updateMatrixWorld();
+    const par = (small ? 0 : active === 'home' ? 1 : 0.45) / mag, br = reduce ? 0 : Math.sin(now / 2600) * 0.006 / mag;
+    lean += (((active === 'home' ? look.x / 60 * 0.06 : 0) * clamp(1 - (mag - 1) / 0.5)) - lean) * damp(6, dt); const side = ptr.x * 0.07 * par + lean, at = stage.key ? stage.beat.at : '', wide = innerWidth > 860, clear = clamp(1 - (mag - 1) / 0.5);
+    shift += ((wide ? { left: -0.2, right: 0.2 }[at] || 0 : 0) * clear - shift) * damp(mag > 1.05 ? 9 : 3.4, dt); lift += ((!at ? 0 : wide ? (at === 'low' ? 0.13 : 0) : 0.2) * clear - lift) * damp(mag > 1.05 ? 9 : 3.4, dt);
+    if (zoom) zoom = Math.min(1, zoom + dt / 0.8);
+    function point(p, own) {                   // stand in one picture: `own` is where the visitor has turned to, which only the current one follows
+      const yaw = (p.yaw + (own ? look.x : 0) + ptr.x * 1.6 * par - sw * (portrait() ? 34 : 24)) * RAD, pitch = (p.pitch + (own ? look.y : 0) + ptr.y * 1.1 * par + sw * 3) * RAD;
+      const x = p.pos[0] + Math.cos(p.yaw * RAD) * side, y = p.pos[1] - Math.sin(p.yaw * RAD) * side - sw * 0.12, z = p.pos[2] + ptr.y * 0.035 * par + br;
+      camera.position.set(x, z, -y); shared.uCam.value.set(x, y, z); camera.lookAt(x + Math.sin(yaw) * Math.cos(pitch), z + Math.sin(pitch), -(y + Math.cos(yaw) * Math.cos(pitch)));
+      camera.aspect = innerWidth / innerHeight; camera.fov = own ? zoomed(p.fov) : p.fov; if (zoom) camera.fov = lerp(camera.fov, 7, ease(zoom));      // and into the monitor, on the way to a case study
+      const q = 1 - ease(clamp(zoom)); camera.setViewOffset(innerWidth, innerHeight, shift * q * innerWidth, lift * q * innerHeight, innerWidth, innerHeight); camera.updateMatrixWorld();
+      focus += ((p.focus || 3) - focus) * (from ? 1 : damp(4, dt)); shared.uFocus.value = focus;
+    }
+    shared.uTime.value = now / 1000 % 1000;
+    { const h = active === 'home' || stage.key === 'paint' || mag > 1.2; shared.uAper.value += ((h ? 0.6 : 2.4) - shared.uAper.value) * damp(3, dt); }
+    liveDog(now, dt); liveRecord(dt); point(cur, !from);
 
     { let k = from || drag ? null : navHover || pick(); if (stage.key && k && k !== 'work' && (THINGS[k].beat ? THINGS[k].beat[1] === stage.beat.id : k === stage.key)) k = null; setHover(k); }
     glow += ((hovered && hovered !== 'dog' && !(stage.key === 'work' && hovered === 'work') ? 1 : 0) - glow) * damp(9, dt); shared.uGlow.value = glow;
@@ -534,12 +587,9 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
 
     if (window.__room && window.__room.skip) return;      // tests step the clock without drawing
     renderer.clear();
-    const order = ['home', from ? prev : null, active].filter((k, i, a) => k && a.indexOf(k) === i && spots[k] && spots[k].ok);
-    for (const k of order) {
-      const s = spots[k]; s.u.uAlpha.value = k === 'home' || k === prev && from ? 1 : s.alpha;
-      if (s.u.uAlpha.value <= 0) continue;
-      renderer.clearDepth(); renderer.render(s.scene, camera);
-    }
+    const draw = (k, alpha) => { const s = spots[k]; if (!s || !s.ok || alpha <= 0) return; s.u.uAlpha.value = alpha; renderer.clearDepth(); renderer.render(s.scene, camera); };
+    if (from && from.other && old) { if (spots[active].alpha < 1) { point(old, false); draw(prev, 1); point(cur, false); } draw(active, spots[active].alpha); }
+    else draw(active, 1);
     if (!reduce) renderer.render(dust, camera);
   }
   function loop(now) { if (!document.hidden) step(now); requestAnimationFrame(loop); }
@@ -560,10 +610,10 @@ at.x = e.clientX; at.y = e.clientY; tagTo();
       if (!i) shared.uShotA.value = shared.uShotB.value = shots[0];
       if (i && i === wantShot && stage.key === 'work') showShot(i);
     }
-    weave(); sound();
+    sound(); tvKeys();
     for (const k of Object.keys(VIEWS)) { await load(k).catch(() => {}); if (MOVES[k] && k !== 'home') await loadMoves(k); }
   });
-  window.__room = { player, oil, get wake() { return wake; }, stage, activate, close, look, step, get active() { return active; }, get moving() { return !!from; }, spots, camera, shared };      // for tests
+  window.__room = { player, video, setZoom, get mag() { return mag; }, get cur() { return cur; }, get old() { return old; }, get wake() { return wake; }, stage, activate, close, look, step, get active() { return active; }, get moving() { return !!from; }, spots, camera, shared };      // for tests
 }
 
 /* index.html decides room or plain page in <head>; this only handles failure */

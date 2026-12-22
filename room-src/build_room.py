@@ -166,7 +166,7 @@ yc, zc = (W0 + W1) / 2, (Z0 + Z1) / 2
 for yy in (W0 + .025, yc, W1 - .025): box(.06, .05, Z1 - Z0, M['black'], (2.76, yy, zc), bev=.004)
 for zz in (Z0 + .025, Z1 - .025, Z0 + 1.02): box(.06, W1 - W0, .05 if zz != Z0 + 1.02 else .03, M['black'], (2.76, yc, zz), bev=.004)
 box(.2, W1 - W0 + .1, .03, M['trim'], (2.68, yc, Z0 - .012), bev=.006)
-sky = imgmat(ROOT + '/room-src/dusk.png', emit=2.6); grid(9, 4.5, 1, 1, None, sky, (5.4, yc + .3, 2.1), (0, 0, R(-90)))
+sky = imgmat(ROOT + '/room-src/rain.png', emit=1.5); grid(9, 4.5, 1, 1, None, sky, (5.4, yc + .3, 2.1), (0, 0, R(-90)))
 # curtains: folded cloth from a rod
 tube([(2.6, W0 - .35, 2.52), (2.6, yc, 2.52), (2.6, W1 + .35, 2.52)], .011, M['brass'], kind='POLY')
 for ya, yb, ph in ((W0 - .32, W0 + .12, 0), (W1 - .1, W1 + .34, 2)):
@@ -463,7 +463,7 @@ bpy.data.objects.remove(fl); scn.frame_set(1)
 def area(loc, target, sx, sy, power, color):
     l = bpy.data.lights.new('a', 'AREA'); l.shape = 'RECTANGLE'; l.size = sx; l.size_y = sy; l.energy = power; l.color = srgb(color)[:3]; o = bpy.data.objects.new('a', l); col.objects.link(o); o.location = loc
     o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; return o
-area((3.2, yc, 1.9), (0, yc - .2, .7), 2.0, 1.5, 95, '#6f98ff')                      # dusk through the window
+area((3.2, yc, 1.9), (0, yc - .2, .7), 2.0, 1.5, 46, '#86a2d8')                      # the last of the light, through the rain
 def point(loc, power, color, r=.05):
     l = bpy.data.lights.new('p', 'POINT'); l.energy = power; l.color = srgb(color)[:3]; l.shadow_soft_size = r; o = bpy.data.objects.new('p', l); col.objects.link(o); o.location = loc; o.visible_camera = False; return o
 point((PL[0], PL[1], 2.06), 24, '#ffc68a', .2)
@@ -471,6 +471,7 @@ sp = bpy.data.lights.new('s', 'SPOT'); sp.energy = 34; sp.color = srgb('#ffc889'
 EL = area((-1.86, 1.45, 1.93), (-2.02, 1.74, 1.2), .3, .04, 7, '#ffe0b4')                        # the bar clipped to the easel
 bar = box(.32, .03, .018, M['black'], (-1.86, 1.462, 1.945), (R(-20), 0, R(30)), .004); tube([(-1.86, 1.48, 1.95), (-1.93, 1.6, 2.02), (-2.03, 1.8, 1.96)], .006, M['black'])
 w = bpy.data.worlds.new('w'); scn.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.02, .03, .06, 1)
+exec(open(os.path.dirname(os.path.abspath(__file__)) + '/cosy.py').read())
 age([m for m in M.values()] + [m for m in bpy.data.materials if m.name[:2] in ('bk', 'lp')] + [thread])
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sys.argv[1]))
 print('SAVED', len(bpy.data.objects))

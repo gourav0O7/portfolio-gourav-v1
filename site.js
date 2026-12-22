@@ -26,7 +26,6 @@
       '<div class="nav__links">' +
         '<a href="index.html#work"' + cur('work') + '>Work</a>' +
         '<a href="about.html"' + cur('about') + '>About</a>' +
-        '<a href="glossary.html"' + cur('glossary') + '>Glossary</a>' +
         '<a href="resume.html"' + cur('resume') + '>Résumé</a>' +
         '<a class="btn btn--ink" href="mailto:' + EMAIL + '">Get in touch</a>' +
       '</div>' +

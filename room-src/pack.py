@@ -2,12 +2,11 @@
 import os, sys, json
 from PIL import Image, ImageFilter
 src, out = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'room'); os.makedirs(out, exist_ok=True)
-for n, what in (('home', 'dog'),):                      # the still shows the same dog as the moving frames, even if the crop was rendered later
-    if os.path.exists(f'{src}/{n}-{what}-00.png'):
-        b = json.load(open(f'{src}/{n}-{what}.json'))['box']; im = Image.open(f'{src}/{n}.png').convert('RGB'); c = Image.open(f'{src}/{n}-{what}-00.png').convert('RGB'); m = Image.new('L', c.size, 0); m.paste(255, (12, 12, c.width - 12, c.height - 12)); im.paste(c, (round(b[0] * im.width), round(b[1] * im.height)), m.filter(ImageFilter.GaussianBlur(5))); im.save(f'{src}/{n}.png')
+V = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'views.json')))
 for n in 'home work off about words toolkit contact nift paint player dog e30'.split():
     if not os.path.exists(f'{src}/{n}.png'): print('not rendered yet:', n); continue
-    im = Image.open(f'{src}/{n}.png').convert('RGB'); im.save(f'{out}/{n}.webp', quality=84, method=6)
+    im = Image.open(f'{src}/{n}.png').convert('RGB'); im.save(f'{out}/{n}-hd.webp', quality=80, method=6)      # only fetched when somebody zooms in
+    w = int(V[n]['lon'] * V[n]['ppd']); im = im.resize((w, int(V[n]['lat'] * V[n]['ppd'])), Image.LANCZOS); im.save(f'{out}/{n}.webp', quality=84, method=6)
     w = 2800 if n == 'home' else 1500; im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(f'{out}/{n}-m.webp', quality=80, method=6)   # phones
     Image.open(f'{src}/{n}-depth.png').save(f'{out}/{n}-depth.png', optimize=True)
     Image.open(f'{src}/{n}-mask.png').point(lambda v: 255 if v else 0).filter(ImageFilter.GaussianBlur(1)).save(f'{out}/{n}-mask.png', optimize=True)      # soft edge, so the live screens are not stepped

@@ -14,8 +14,7 @@
 //    use   what the hands do there: paint | record | dog (room.js)
 //    at    where the lettering sits: left | right | low    shot  project the monitor shows
 // =============================================================================
-import { RECORDS } from './records.js?v=1';
-import { OILS, BRUSHES } from './paint.js?v=1';
+import { RECORDS } from './records.js?v=2';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -61,21 +60,17 @@ export function scenes() {
     { id: 'social', view: 'off', aim: [-2.58, -0.75, 0.86], fov: 36, at: 'left', name: 'Cars on social', html: item('social') },
     { id: 'dog', view: 'dog', aim: [-0.86, 1.1, 0.2], fov: 44, at: 'left', name: 'Good boy', use: 'dog', html: item('dog') },
   ];
-  S.paint = [{
-    view: 'paint', aim: [-1.985, 1.7, 1.2], fov: 48, at: 'right', name: 'Painting', use: 'paint', cls: 'is-paint',
-    html: `${item('paint')}<div class="oils" role="group" aria-label="Colour">${OILS.map((o, i) => `<button type="button" data-oil="${i}" style="--c:rgb(${o.c.join()})" aria-label="${o.name}"></button>`).join('')}</div>
-      <div class="hands"><span role="group" aria-label="Brush">${BRUSHES.map((b, i) => `<button type="button" data-brush="${i}">${b.name}</button>`).join('')}</span><button type="button" data-paint="clean">Scrape it clean</button><button type="button" data-paint="save">Keep a copy</button></div>`,
-  }];
+  S.paint = [{ view: 'paint', aim: [-1.985, 1.7, 1.2], fov: 48, at: 'right', name: 'Painting', html: item('paint') }];
   S.records = [{
     view: 'player', aim: [-1.13, 1.95, 0.86], fov: 51, at: 'right', name: 'Records', use: 'record', cls: 'is-records',
     html: `${item('records')}<ol class="discs">${RECORDS.map((r, i) => `<li><button type="button" data-disc="${i}" aria-pressed="false"><b>${r.name}</b><span>${r.note}</span></button></li>`).join('')}</ol>
       <label class="vol">Volume<input type="range" min="0" max="100" value="70" data-volume /></label>`,
   }];
 
-  const w = $('#words');
+  const w = $('#words'), TV = '<p class="tv-keys"><button type="button" data-tv="play">Pause TV</button><button type="button" data-tv="sound">TV sound on</button></p>';
   S.words = [
-    { aim: [1.8, 2.23, 0.98], fov: 52, at: 'low', cls: 'is-title', html: `<h2 class="stage-t">${html('.h2', w).replace(/<br\s*\/?>/g, ' ')}</h2>` },
-    ...$$('.quote', w).map((q) => ({ name: text('figcaption b', q), aim: [1.84, 2.21, 0.96], fov: 40, at: 'low', cls: 'is-sub', html: `<blockquote class="subs"><span>${html('blockquote', q)}</span></blockquote><p class="subs__by">${html('figcaption > span:nth-child(2)', q)}</p>` })),
+    { aim: [1.8, 2.23, 0.98], fov: 52, at: 'low', cls: 'is-title', html: `<h2 class="stage-t">${html('.h2', w).replace(/<br\s*\/?>/g, ' ')}</h2>${TV}` },
+    ...$$('.quote', w).map((q) => ({ name: text('figcaption b', q), aim: [1.84, 2.21, 0.96], fov: 40, at: 'low', cls: 'is-sub', html: `<blockquote class="subs"><span>${html('blockquote', q)}</span></blockquote><p class="subs__by">${html('figcaption > span:nth-child(2)', q)}</p>${TV}` })),
   ].map((b) => ({ view: 'words', name: 'References', ...b }));
 
   const k = $('#capabilities');
