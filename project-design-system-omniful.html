@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="omniful-ds/embed.css" />
 <link rel="stylesheet" href="study.css?v=1" />
 <style>
+  .ds-shots { display: grid; gap: 24px; }
   .ds-embed__lead { color: #5C6068; font-size: 16px; line-height: 1.65; max-width: 64ch; margin: 0; }
   .ds-embed__stats { display: flex; flex-wrap: wrap; gap: 12px 22px; margin: 24px 0 10px; padding-bottom: 30px; border-bottom: 1px solid #E3E5E9; }
   .ds-embed__stat { display: inline-flex; align-items: baseline; gap: 7px; font-size: 13px; color: #6D7175; padding: 0 22px 0 0; border-right: 1px solid #E3E5E9; }
@@ -27,7 +28,7 @@
   .ds-side__inner::-webkit-scrollbar-thumb { background: #D6D9E0; border-radius: 8px; }
   .ds-side__inner::-webkit-scrollbar-track { background: transparent; }
   .ds-rail__group { font: 600 11px/1 'Poppins', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #8C9196; margin: 32px 0 10px; padding-left: 13px; }
-  .ds-rail__group:first-child { margin-top: 0; }
+  .ds-side__inner > .ds-rail__group:first-child { margin-top: 0; }
   .ds-rail__link { display: block; padding: 6px 13px; border-radius: 8px; font-size: 13px; color: #44474A; text-decoration: none; transition: background 0.13s ease, color 0.13s ease; }
   .ds-rail__link:hover { background: #F4F5F7; color: #1A1C21; }
   .ds-rail__link.is-on { background: #F1F1F3; color: #1A1C21; font-weight: 600; }
@@ -148,9 +149,20 @@
 
 <script>window.PROJECT_KEY = "omniful-ds";</script>
 <script src="projects-data.js"></script>
+<script src="project-screens-ds-icons.js"></script>
+<script src="project-screens-ds.js"></script>
 <script>
 window.STUDY_PAGE = {
-  blocks: [{ after: 'approach', node: '#ds-library', label: 'Component library', title: 'Explore every component', aside: 'Live: hover, click, toggle, type' }]
+  hero: function (P, S) { return S.stage(S.laptop({ html: DS_SCREENS.board, title: 'The Omniful component library' })); },
+  tag: 'WMS · OMS · TMS',
+  screens: function (P, S) {
+    return '<div class="ds-shots">' + [
+      ['wms', 'app.omniful.com/wms/waves', 'WMS: picking waves', 'Table, tabs, tags and bulk actions, straight from the library.'],
+      ['oms', 'app.omniful.com/oms/orders/OM-48291', 'OMS: order detail', 'Stepper, banner and cards on the same spacing and type scale.'],
+      ['tms', 'app.omniful.com/tms/trips', 'TMS: live trips', 'Different product, same rail, buttons and status colours.']
+    ].map(function (s) { return S.stage(S.figure(S.browser({ html: DS_SCREENS[s[0]], url: s[1], title: s[2] }), s[2], s[3])); }).join('') + '</div>';
+  },
+  blocks: [{ after: 'screens', node: '#ds-library', label: 'Component library', title: 'Explore every component', aside: 'Live: hover, click, toggle, type' }]
 };
 </script>
 <script src="study.js?v=1"></script>
