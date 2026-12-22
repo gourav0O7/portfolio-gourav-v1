@@ -5,8 +5,8 @@ hero, overview, challenge, approach, screens, impact, reflection, prev/next.
 Copy comes from `projects-data.js` unchanged.
 
 ## Page shell
-Copy `project-bulk-otp.html`. Change `data-project`, `PROJECT_KEY`, `STUDY_PAGE`
-and the screens script. Keep only: the fonts link, `study.css`, `projects-data.js`,
+Copy `project-bulk-otp.html`. Change `data-project`, `PROJECT_KEY` and the screens
+script, which sets `window.STUDY_PAGE` (see `project-screens-otp.js`). Keep only: the fonts link, `study.css`, `projects-data.js`,
 your screens script (plus `mockups.js` if it calls `mkFrame`), `study.js`.
 
 Drop `styles.css`, `project.js`, `theme-toggle.js`, `page-transition.js`,
