@@ -334,8 +334,18 @@
     get admin() { return group(window.Study, MODULES[1], 1); }
   };
 
+  // On phones the frames scroll sideways: start on the part that matters.
+  window.addEventListener('load', function () {
+    document.querySelectorAll('.vs-scroll').forEach(function (el) {
+      var at = el.querySelector('.vm-sheet, .vm-menu') ? 1 : el.querySelector('.om-modal') ? 0.5 : el.classList.contains('vs-scroll--wide') ? 0.38 : 0;
+      el.scrollLeft = (el.scrollWidth - el.clientWidth) * at;
+    });
+  });
+
   /* ---------------- enlarge ---------------- */
   function enlarge(el) {
+    var locked; try { locked = document.getElementById('caseGate') && localStorage.getItem('gs-case-access') !== '1'; } catch (_) { locked = true; }
+    if (locked) return;   // still behind the NDA gate
     var k = el.getAttribute('data-vs').split('-'), s = MODULES[k[0]].screens[k[1]], S = window.Study;
     var w = s.wide ? 1280 : 840, h = (s.wide ? 800 : 600) + 36, d = document.createElement('dialog');
     var room = Math.min(window.innerWidth * 0.94, (window.innerHeight * 0.94 - 56) * w / h, w * 1.35);
