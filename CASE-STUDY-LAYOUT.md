@@ -25,6 +25,14 @@ before `study.css`.
   optional `label`, `title`, `aside`. They sit inside the NDA gate.
 - `accent`: defaults to #5468FA (Omniful) or #0e6b5c (Edgistify).
 
+- `story`: extra parts drawn from copy already in `projects-data.js`. Pick what the
+  page needs: `'role'` (My role, in Overview), `'findings'` and `'goals'`
+  (end of The challenge), `'options'` (alternatives weighed, in
+  Approach), `'tested'` (what testing changed), `'outcomes'` (Outcome section, only
+  when there is no `impact` data), `'measures'` (metrics to track, in Outcome).
+- `visuals`: `{ overview | challenge | approach | impact: html or function (P, Study) }`,
+  a story visual inside that section.
+
 The NDA gate is automatic. Do not edit `study.css` / `study.js` in a page
 thread; page-specific CSS goes in your screens script or a `<style>` in your page.
 
@@ -44,3 +52,17 @@ Each frame takes a design drawn at `w × h` px and scales it to fit.
 - Inside screens: the company design system only. Omniful = `omniful-ds/`
   (Poppins, #5468FA, `om-*`, status colours in tags only). Edgistify = its own DS
   (teal #0e6b5c). Real readable sizes (body 14px at design width), no placeholders.
+
+## Story visuals
+One look everywhere: grey panel, white cells, the accent only on the part that
+matters. Use one or two per page, where a picture explains faster than the text.
+
+    Study.compare({ title, before:{ rows:[{label, steps:['Send','Ask']}], total:'5 codes', note:'…' },
+                    after:{ rows:[{label, steps:[…], key:true}], total:'1 code', note:'…' } })
+    Study.flow({ title, steps:[{ t:'Pick', s:'one line', key:true }, …] })      3 to 5 steps
+    Study.breakdown({ title, cause:'One sentence', effects:[{ t, s }, …] })      2 to 4 effects
+    Study.options({ title, items:[{ h, b, chosen:true }, …] })                  2 or 3 options
+    Study.annotate({ title, frame, notes:[{ x:40, y:20, t, s }, …] })            numbered callouts, x/y in %
+
+Take facts and wording from `projects-data.js`. Never invent a number or a result.
+They stack into one column on phones.
