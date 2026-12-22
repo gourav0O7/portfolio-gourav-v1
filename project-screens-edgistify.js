@@ -24,9 +24,9 @@
   };
   // design width -> section height
   var SIZE = {
-    1280: { full: 4879, stats: 436, design: 307, services: 618, industries: 700, why: 559, network: 754, cta: 544 },
-    820: { full: 4652, stats: 479, design: 274, services: 555, industries: 725, why: 608, network: 514, cta: 544 },
-    400: { full: 6091, stats: 756, design: 228, services: 794, industries: 988, why: 689, network: 786, cta: 634 }
+    1280: { full: 4243, stats: 369, design: 255, services: 555, industries: 717, why: 522, network: 423, cta: 444 },
+    920: { full: 4302, stats: 437, design: 229, services: 543, industries: 723, why: 545, network: 423, cta: 444 },
+    400: { full: 5851, stats: 827, design: 209, services: 931, industries: 1244, why: 714, network: 559, cta: 378 }
   };
 
   var CSS =
@@ -48,17 +48,14 @@
   window.EDGISTIFY_SCREENS = function (P, S) {
     var narrow = window.innerWidth <= 760;
     function frame(id, w) {
-      if (narrow) w = 400;
+      if (narrow) w = id === 'cta' ? 920 : 400; // the site's contact form has no phone layout
       return S.browser({ src: PAGE + '?one&s=' + id, url: 'edgistify.com', title: NOTES[id][0], w: w, h: SIZE[w][id] });
     }
     function card(id, w) {
       return '<div class="st-stage">' + frame(id, w) +
         '<div class="ew-cap"><b>' + NOTES[id][0] + '</b><span>' + NOTES[id][1] + '</span></div></div>';
     }
-    function pair(a, b) { return '<div class="ew-pair">' + card(a, 820) + card(b, 820) + '</div>'; }
-    function phone(s, title) {
-      return S.figure(S.phone({ src: PAGE + '?phone&s=' + s, title: title, w: 360, h: 780 }), title);
-    }
+    function pair(a, b) { return '<div class="ew-pair">' + card(a, 920) + card(b, 920) + '</div>'; }
     return '<style>' + CSS + '</style><div class="ew">' +
       '<div class="st-stage"><div class="ew-full">' +
         S.browser({ src: PAGE, url: 'edgistify.com', title: 'The full homepage', w: 1280, h: SIZE[1280].full }) +
@@ -71,7 +68,6 @@
       pair('industries', 'why') +
       card('network', 1280) +
       card('cta', 1280) +
-      S.stage(S.row([phone('hero', 'Home on mobile'), phone('services', 'Solutions'), phone('network', 'Network')])) +
     '</div>';
   };
 })();
