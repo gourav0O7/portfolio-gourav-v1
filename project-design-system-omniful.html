@@ -39,6 +39,12 @@
   .ds-docmain .ds-sec, .ds-docmain .ds-comp { scroll-margin-top: 90px; }
   .ds-docmain .ds-sec:first-child { padding-top: 8px; }
   @media (max-width: 860px) { .ds-doc { grid-template-columns: minmax(0, 1fr); gap: 0; } .ds-side { display: none; } .ds-docmain .ds-comp { overflow-x: auto; } }
+  /* folded by default: the full library is about 50,000px tall */
+  .ds-embed.is-folded .omds-embed { max-height: 900px; overflow: hidden; overflow: clip; }
+  .ds-fold { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: center; padding: 20px 0; pointer-events: none; }
+  .ds-fold .btn { pointer-events: auto; box-shadow: 0 8px 24px -12px rgba(16,18,23,.35); }
+  .ds-embed.is-folded .ds-fold { position: relative; margin-top: -170px; padding: 124px 0 0; min-height: 171px; background: linear-gradient(rgba(255,255,255,0), #fff 65%); }
+  .ds-embed.is-folded .ds-fold__less, .ds-embed:not(.is-folded) .ds-fold__more { display: none; }
 </style>
 </head>
 <body class="study" data-project="omniful-ds">
@@ -55,7 +61,7 @@
       <span class="ds-embed__stat"><b>3</b> products served</span>
     </div>
 
-    <div class="omds-embed">
+    <div class="omds-embed" id="dsDoc">
       <div class="ds-doc">
       <aside class="ds-side"><nav class="ds-side__inner" data-comment-anchor="0e0e76384d-nav">
         <div class="ds-rail__group">Foundations</div>
@@ -149,6 +155,7 @@
       </div>
       </div>
     </div>
+  <div class="ds-fold"><button type="button" class="btn" id="dsFold" aria-expanded="false" aria-controls="dsDoc"><span class="ds-fold__more">Show the full library</span><span class="ds-fold__less">Show less</span></button></div>
 </div>
 
 <script>window.PROJECT_KEY = "omniful-ds";</script>
@@ -183,6 +190,19 @@ window.STUDY_PAGE = {
   /* Lazy-render the catalog only when it nears the viewport, so the 230-icon grid
      never blocks first paint. */
   (function () {
+    var lib = document.getElementById('ds-library'), fold = document.getElementById('dsFold'), doc = document.getElementById('dsDoc');
+    function setFold(on) { lib.classList.toggle('is-folded', on); fold.setAttribute('aria-expanded', String(!on)); }
+    setFold(true);
+    fold.addEventListener('click', function () {
+      var on = !lib.classList.contains('is-folded');
+      setFold(on);
+      if (on) lib.closest('.st-sec').scrollIntoView({ behavior: 'instant' });
+    });
+    // a side link, or keyboard focus moving into the hidden part, opens it first
+    doc.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) setFold(false); }, true);
+    doc.addEventListener('focusin', function (e) {
+      if (e.target.getBoundingClientRect().bottom > doc.getBoundingClientRect().bottom) setFold(false);
+    });
     var loaded = false;
     function loadLibrary() {
       if (loaded) return; loaded = true;
