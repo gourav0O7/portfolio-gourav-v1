@@ -1,10 +1,9 @@
 /* ============================================================
    GOURAV SHARMA — site design system (v2, 2026)
    ------------------------------------------------------------
-   A dark, cinematic, monochrome system: black stage, silver-white type,
-   no brand hue (colour comes only from the product screens). Archivo,
-   condensed and heavy, for display; Inter for reading.
-   The homepage is one scroll-driven WebGL scene (cinema.js).
+   The room at night (room.js) sets the palette: warm near-black, paper
+   white, and one loud colour, the yellow of the chair, lamp and trolley.
+   Archivo at its widest and heaviest for display; Inter for reading.
 
    Shared by every rebuilt page (home, about, case studies,
    résumé, NIFT, glossary, 404). Legacy token names at the end
@@ -15,18 +14,18 @@
 :root {
   color-scheme: dark;
   /* colour */
-  --paper:      #08090c;
-  --paper-2:    #13151a;
-  --card:       #0e1014;
+  --paper:      #0f0b0c;
+  --paper-2:    #1c1617;
+  --card:       #161112;
   --ink:        #f2f0ea;
   --ink-2:      #c8c6bf;
   --muted:      #908e87;
   --faint:      #6c6b67;
   --rule:       rgba(255, 255, 255, 0.08);
   --rule-2:     rgba(255, 255, 255, 0.16);
-  --accent:     #f2f0ea;          /* monochrome: the "accent" is full white */
-  --accent-ink: #f2f0ea;
-  --accent-wash:rgba(255, 255, 255, 0.06);
+  --accent:     #ffd21f;          /* the yellow chair */
+  --accent-ink: #ffd21f;
+  --accent-wash:rgba(255, 210, 31, 0.09);
   --ok:         #2f8a5b;
 
   /* type */
@@ -49,7 +48,7 @@
   --bg: var(--paper); --bg-1: var(--card); --bg-2: var(--paper-2); --bg-3: #1b1d23;
   --text: var(--ink); --text-dim: var(--muted); --text-faint: var(--faint); --white: var(--ink);
   --line: var(--rule); --line-2: var(--rule-2); --line-accent: rgba(255, 255, 255, 0.3);
-  --accent-2: #ffffff; --accent-soft: rgba(255, 255, 255, 0.08); --accent-glow: rgba(255, 255, 255, 0.3);
+  --accent-2: #ffd21f; --accent-soft: rgba(255, 210, 31, 0.12); --accent-glow: rgba(255, 210, 31, 0.3);
   --font-display: var(--sans); --font-mono: var(--mono);
   --gutter: var(--pad); --maxw: var(--max);
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
@@ -73,7 +72,7 @@ body {
 img, video { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-::selection { background: var(--ink); color: var(--paper); }
+::selection { background: var(--accent); color: var(--paper); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 
 /* ---------- layout ---------- */
@@ -115,7 +114,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 .btn:hover { border-color: var(--ink); }
-.btn--ink { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn--ink { background: var(--accent); border-color: var(--accent); font-weight: 600; color: var(--paper); }
 .btn--ink:hover { background: #fff; border-color: #fff; }
 .btn--sm { height: 38px; padding: 0 16px; font-size: 14px; }
 .btn svg { width: 14px; height: 14px; transition: transform 0.2s var(--ease); }
@@ -158,7 +157,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .nav__links a:hover { background: var(--paper-2); color: var(--ink); }
 .nav__links a[aria-current="page"] { color: var(--ink); background: var(--paper-2); }
 .nav__links .btn { margin-left: 8px; height: 40px; padding: 0 18px; color: var(--paper); }
-.nav__links .btn:hover { background: #fff; color: var(--paper); }
+.nav__links .btn:hover { background: #fff; border-color: #fff; color: var(--paper); }
 .nav__toggle { display: none; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; }
 .nav__toggle span, .nav__toggle span::before {
   display: block; width: 18px; height: 1.5px; background: var(--ink); position: relative; transition: transform 0.25s var(--ease);
@@ -178,11 +177,11 @@ body.menu-open .nav__toggle span::before { transform: translateY(-6px) rotate(-9
   }
   body.menu-open .nav__links { opacity: 1; transform: none; pointer-events: auto; }
   .nav__links a { padding: 16px 0; border-radius: 0; border-bottom: 1px solid var(--rule); font-size: 20px; background: none !important; }
-  .nav__links .btn { margin: 20px 0 0; height: 52px; border-bottom: 0; font-size: 16px; background: var(--ink) !important; }
+  .nav__links .btn { margin: 20px 0 0; height: 52px; border-bottom: 0; font-size: 16px; background: var(--accent) !important; }
 }
 
 /* ---------- footer ---------- */
-.foot { position: relative; background: #040507; border-top: 1px solid var(--rule); color: #ecebe6; margin-top: var(--sec); }
+.foot { position: relative; background: #0a0708; border-top: 1px solid var(--rule); color: #ecebe6; margin-top: var(--sec); }
 .foot a:hover { color: #fff; }
 .foot__statement { padding-block: clamp(80px, 11vw, 140px) clamp(48px, 6vw, 72px); border-bottom: 1px solid rgba(255,255,255,0.1); }
 .foot__statement .display { color: #fff; }
@@ -273,20 +272,26 @@ html.has-cursor input, html.has-cursor textarea { cursor: text; }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
 
 /* ============================================================
-   CINEMATIC TYPE — heavy condensed Archivo, outline instead of
-   italic-colour emphasis. Overrides every serif heading above.
+   DISPLAY TYPE — Archivo, wide and heavy, set tight. The stressed
+   words are struck with a highlighter, like notes on the wall.
+   Overrides every heading above.
    ============================================================ */
-html .display, html .h1, html .h2 {
-  font-family: var(--disp); font-weight: 800; font-stretch: 68%; font-style: normal;
-  text-transform: uppercase; letter-spacing: -0.005em; line-height: 0.88;
+html .display, html .h1, html .h2,
+html .wcard__title, html .soon__title, html .tl__role, html .edu__deg, html .off__h, html .cs-hero__title, html .cs-sub__title, html .cs-next__title, html .rsm__name, html .term__name, html .gloss-hero__name, html .nf__code, html .nf h1, html .nf-banner__h, html .reel, html .tally b, html .stats dd, html .cs-metric__nums, html .phonegate__title, html .xhero__name, html .lex-group__letter, html .ab-hero__h {
+  font-family: var(--disp); font-weight: 900; font-stretch: 116%; font-style: normal; letter-spacing: -0.048em; line-height: 1; text-wrap: balance;
+  isolation: isolate;
 }
-html .display em, html .h1 em, html .h2 em {
-  font-style: normal; color: transparent; -webkit-text-stroke: 1.2px var(--ink);
+html .display { font-size: clamp(44px, 8.6vw, 132px); }
+html .cs-hero__title { font-size: clamp(40px, 8.4vw, 122px); overflow-wrap: break-word; }
+html .cs-next__title { font-size: clamp(36px, 6vw, 88px); }
+html .h1 { font-size: clamp(38px, 5.8vw, 84px); }
+html .h2 { font-size: clamp(33px, 4.4vw, 62px); }
+html .wcard__title, html .soon__title, html .tl__role, html .edu__deg, html .off__h, html .cs-sub__title, html .term__name { font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; }
+html .display em, html .h1 em, html .h2 em, html .outro-t em, html .xhero__name em, html .cs-hero__title em, html .rsm__name em, html .gloss-hero__name em, html .ab-hero__h em, html .nf h1 em {
+  position: relative; z-index: -1; font-style: normal; color: #171214; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 62% / 100% 80%; padding: 0 .09em 0 .05em; margin-left: -.05em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
+html .quote blockquote, html .cs-lead, html .rsm__summary, html .cs-quote blockquote, html .kit__list li, html .bring li, html .gloss-empty__msg, html .hero__lede { font-family: var(--sans); font-weight: 400; letter-spacing: -0.02em; }
+html .quote blockquote b, html .cs-lead b, html .cs-lead strong { color: var(--accent); font-weight: 500; }
+html .label { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; text-transform: none; color: var(--accent); }
+html .label::before { display: none; }
 .chip { border-radius: 2px; }
-
-/* serif → condensed display (cinematic pass) */
-html .wcard__title, html .soon__title, html .tl__role, html .edu__deg, html .off__h, html .cs-hero__title, html .cs-sub__title, html .cs-next__title, html .rsm__name, html .term__name, html .gloss-hero__name, html .nf__code, html .nf h1, html .nf-banner__h, html .reel, html .tally b, html .stats dd, html .cs-metric__nums, html .phonegate__title, html .xhero__name, html .lex-group__letter, html .ab-hero__h { font-family: var(--disp); font-weight: 800; font-stretch: 68%; font-style: normal; text-transform: uppercase; letter-spacing: 0; }
-html .quote blockquote, html .cs-lead, html .rsm__summary, html .cs-quote blockquote, html .kit__list li, html .bring li, html .gloss-empty__msg, html .hero__lede { font-family: var(--sans); font-weight: 300; letter-spacing: -0.015em; }
-html .quote blockquote b, html .cs-lead b, html .cs-lead strong { color: var(--ink); font-weight: 500; }
-html .xhero__name em, html .cs-hero__title em, html .rsm__name em, html .gloss-hero__name em { color: transparent; -webkit-text-stroke: 1.2px var(--ink); }

@@ -128,9 +128,9 @@
     '<header class="cs-hero"><div class="wrap">' +
       '<a class="cs-back" href="index.html#work"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6"/></svg>All work</a>' +
       (listed ? '<nav class="cs-pager" aria-label="Case studies">' +
-        '<a href="' + hrefOf(caseAt(at - 1)) + '" title="' + window.PROJECTS[caseAt(at - 1)].title + '">← Previous</a>' +
-        '<span>Case ' + two(at + 1) + ' / ' + two(ORDER.length) + '</span>' +
-        '<a href="' + hrefOf(nextKey) + '" title="' + nextP.title + '">Next →</a></nav>' : '') +
+        '<a href="' + hrefOf(caseAt(at - 1)) + '" title="Previous case"><i aria-hidden="true">←</i>' + window.PROJECTS[caseAt(at - 1)].title + '</a>' +
+        '<span><b>' + two(at + 1) + '</b> of ' + two(ORDER.length) + '</span>' +
+        '<a href="' + hrefOf(nextKey) + '" title="Next case">' + nextP.title + '<i aria-hidden="true">→</i></a></nav>' : '') +
       '<div class="cs-hero__meta reveal"><span>' + P.client + '</span><span>' + P.year + '</span></div>' +
       '<h1 class="cs-hero__title reveal">' + P.title + '</h1>' +
       '<p class="cs-hero__one lede reveal">' + P.one + '</p>' +

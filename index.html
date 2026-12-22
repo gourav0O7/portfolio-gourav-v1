@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
-<link rel="stylesheet" href="site.css?v=4" />
+<link rel="stylesheet" href="site.css?v=5" />
 <link rel="stylesheet" href="home.css?v=4" />
-<link rel="stylesheet" href="room.css?v=1" />
+<link rel="stylesheet" href="room.css?v=2" />
 <script>
 /* 3D room by default; plain page with no JS, no WebGL, reduced motion, or by choice (List view) */
 (function (d) {
@@ -33,33 +33,33 @@
 <canvas class="room-canvas" data-room-canvas aria-hidden="true"></canvas>
 <div data-site-nav></div>
 
-<!-- ===== The studio (room.js): an explorable 3D room; every object opens a section ===== -->
-<div class="room-ui" aria-label="Studio">
+<!-- ===== The room (room.js): look around, walk up to things; every object opens a section ===== -->
+<div class="room-ui" aria-label="Gourav's room">
   <header class="room-hero">
     <h1 class="room-name">Gourav Sharma</h1>
-    <p class="room-role">Product &amp; UI/UX Designer</p>
-    <p class="room-lede">Product designer with <b>3.5+ years</b> designing SaaS platforms, mobile apps and the web — from <b>user research</b> to <b>design systems</b>. Most of it in logistics, where the users are drivers, pickers and ops teams.</p>
-    <p class="room-now"><i class="live"></i>Currently designing at Omniful</p>
-  </header>
-  <nav class="room-legend" aria-label="Objects in the room">
-    <p class="room-legend__k">Click anything in the room</p>
-    <div class="room-legend__row">
-      <button type="button" data-go="work"><span>Monitor</span>Work</button>
-      <button type="button" data-go="about"><span>Pinboard</span>About</button>
-      <button type="button" data-go="off"><span>Shelf</span>Off the clock</button>
-      <button type="button" data-go="words"><span>TV</span>References</button>
-      <button type="button" data-go="toolkit"><span>Wardrobe</span>Toolkit</button>
-      <button type="button" data-go="contact"><span>Neon</span>Contact</button>
+    <div class="room-intro">
+      <p class="room-role">Product &amp; UI/UX Designer</p>
+      <p class="room-lede">Product designer with <b>3.5+ years</b> designing SaaS platforms, mobile apps and the web — from <b>user research</b> to <b>design systems</b>. Most of it in logistics, where the users are drivers, pickers and ops teams.</p>
+      <p class="room-now">Currently designing at Omniful</p>
     </div>
+  </header>
+  <nav class="room-places" aria-label="Places in the room">
+    <button type="button" data-go="work">Work<span>Monitor</span></button>
+    <button type="button" data-go="about">About<span>Photo wall</span></button>
+    <button type="button" data-go="off">Off the clock<span>Shelf</span></button>
+    <button type="button" data-go="words">References<span>TV</span></button>
+    <button type="button" data-go="toolkit">Toolkit<span>Trolley</span></button>
+    <button type="button" data-go="nift">NIFT Kolkata<span>Dress form</span></button>
+    <button type="button" data-go="contact">Contact<span>Telephone</span></button>
   </nav>
+  <p class="room-hint" aria-hidden="true">Drag to look around</p>
   <button type="button" class="room-listview" onclick="switchView()"><span class="v-list">List view</span><span class="v-room">Enter the 3D room</span></button>
   <div class="room-tag" aria-hidden="true"></div>
-  <div class="room-bubble" aria-live="polite"></div>
-  <div class="room-score" aria-live="polite"></div>
   <aside class="room-drawer" aria-label="Section">
     <div class="room-drawer__bar"><span class="room-drawer__k"></span><button type="button" class="room-drawer__close" aria-label="Close and go back to the room">Back to room <span>Esc</span></button></div>
     <div class="room-drawer__body"></div>
   </aside>
+  <div class="room-load" role="status"><p>Turning the lights on</p><i></i></div>
 </div>
 
 <main class="room-content">
@@ -142,7 +142,7 @@
     </div>
 </section>
 
-<!-- ===== About (pinboard) ===== -->
+<!-- ===== About (photo wall) ===== -->
 <section class="sec" id="about" data-room="about">
   <div class="wrap">
     <p class="label reveal">Profile</p>
@@ -184,7 +184,7 @@
   </div>
 </section>
 
-<!-- ===== NIFT (framed degree) ===== -->
+<!-- ===== NIFT (dress form) ===== -->
 <section class="sec" id="nift" data-room="nift">
   <div class="wrap">
     <p class="label reveal">Origin file · NIFT Kolkata</p>
@@ -258,7 +258,7 @@
   </div>
 </section>
 
-<!-- ===== Contact (neon sign) ===== -->
+<!-- ===== Contact (telephone) ===== -->
 <section class="sec outro" id="contact" data-room="contact">
   <div class="wrap">
     <p class="label">Contact</p>
@@ -275,6 +275,6 @@
 
 <div data-site-foot></div>
 <script src="site.js?v=4"></script>
-<script type="module" src="room.js?v=1" onerror="roomFail()"></script>
+<script type="module" src="room.js?v=2" onerror="roomFail()"></script>
 </body>
 </html>
