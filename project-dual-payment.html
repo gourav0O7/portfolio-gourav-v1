@@ -22,6 +22,29 @@ window.STUDY_PAGE = {
       S.phone({ src: proto + 'partial', title: 'Balance worked out' }),
       S.phone({ src: proto + 'filled', title: 'Split with proof' })
     ]));
+  },
+  story: ['findings', 'options', 'tested', 'outcomes'],
+  visuals: {
+    challenge: function (P, S) {
+      return S.compare({
+        title: 'The same 500 SAR order, before and after',
+        before: { rows: [
+          { label: 'Customer hands over 300 in cash', steps: ['Recorded'] },
+          { label: 'Wants the other 200 on a card', steps: ['No way to enter it'] }
+        ], total: 'Delivery fails', note: 'One method per order' },
+        after: { rows: [
+          { label: 'Customer hands over 300 in cash', steps: ['Partner types 300'] },
+          { label: 'Wants the other 200 on a card', steps: ['App fills in 200', 'Partner picks card'], key: true }
+        ], total: 'Order closes', note: 'Two methods on one order' }
+      });
+    },
+    approach: function (P, S) {
+      var proto = 'prototype-collect-payment.html?static=1&bare=1&seed=filled';
+      return '<figure class="sv"><figcaption>One seller setting, two versions of the same step</figcaption>' + S.stage(S.row([
+        S.figure(S.phone({ src: proto, title: 'Collect payment with proof on', width: 256 }), 'Proof on', 'A photo for each payment.'),
+        S.figure(S.phone({ src: proto + '&proof=0', title: 'Collect payment with proof off', width: 256 }), 'Proof off', 'Partners never see the step.')
+      ])) + '</figure>';
+    }
   }
 };
 </script>
