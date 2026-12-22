@@ -1,236 +1,210 @@
+
 /* ============================================================
    COLLECT PAYMENT — interactive prototype (React)
-   Built from Omniful DS components (omniful-ds/components.css).
-   Split a due amount across cash and one other method, attach
-   photo proof (up to 4 each), validate, review, complete.
-
-   The page loads the compiled collect-payment.js. After editing:
-   npx esbuild prototype/collect-payment.jsx --outfile=prototype/collect-payment.js
-
-   URL: ?seed=<name>&static=1&bare=1 freezes one state for a mockup.
-        ?embed=1 is the live build inside the case-study modal.
+   Split a due amount across Cash + Other method, capture photo
+   proof (up to 4 each), validate, review, and complete.
    ============================================================ */
 (function () {
   'use strict';
   const { useState, useRef, useEffect } = React;
   const DUE = 500;
   const CUR = 'SAR';
-  const ORDER = 'OM-4471';
-  const MAX = 4;
   const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  /* icons: omniful-ds/icons/icon-data.js */
-  const ICONS = {
-    back: ["0 0 16 16", "<path d=\"M 5.333 10.667 L 0 5.333 L 5.333 0 L 6.033 0.7 L 1.9 4.833 L 10.667 4.833 L 10.667 5.833 L 1.9 5.833 L 6.033 9.967 L 5.333 10.667 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 2.667 2.667)\"/>"],
-    help: ["0 0 16 16", "<path d=\"M 6.825 10.654 C 7.008 10.654 7.165 10.589 7.295 10.458 C 7.425 10.328 7.49 10.171 7.49 9.986 C 7.49 9.801 7.425 9.644 7.295 9.516 C 7.165 9.387 7.007 9.323 6.823 9.323 C 6.639 9.323 6.482 9.387 6.353 9.516 C 6.224 9.644 6.16 9.801 6.16 9.988 C 6.16 10.171 6.224 10.328 6.354 10.458 C 6.483 10.589 6.64 10.654 6.825 10.654 Z M 6.21 8.22 L 7.253 8.22 C 7.253 7.937 7.289 7.675 7.361 7.437 C 7.433 7.198 7.654 6.925 8.024 6.62 C 8.363 6.341 8.605 6.062 8.748 5.781 C 8.891 5.5 8.962 5.19 8.962 4.852 C 8.962 4.256 8.773 3.778 8.394 3.418 C 8.015 3.059 7.509 2.879 6.874 2.879 C 6.322 2.879 5.833 3.02 5.407 3.303 C 4.981 3.586 4.671 3.972 4.476 4.461 L 5.424 4.817 C 5.548 4.504 5.731 4.261 5.972 4.09 C 6.212 3.92 6.491 3.834 6.808 3.834 C 7.161 3.834 7.449 3.932 7.672 4.127 C 7.896 4.322 8.007 4.575 8.007 4.885 C 8.007 5.12 7.937 5.344 7.797 5.558 C 7.656 5.772 7.454 5.989 7.189 6.209 C 6.861 6.493 6.616 6.78 6.453 7.072 C 6.291 7.363 6.21 7.746 6.21 8.22 Z M 6.767 13.537 C 5.839 13.537 4.964 13.36 4.141 13.005 C 3.318 12.651 2.599 12.167 1.985 11.552 C 1.37 10.937 0.886 10.219 0.531 9.396 C 0.177 8.573 0 7.698 0 6.771 C 0 5.832 0.177 4.952 0.531 4.129 C 0.886 3.305 1.37 2.589 1.984 1.98 C 2.598 1.371 3.317 0.889 4.14 0.533 C 4.963 0.178 5.838 0 6.765 0 C 7.704 0 8.585 0.178 9.409 0.533 C 10.232 0.888 10.948 1.37 11.557 1.979 C 12.166 2.588 12.648 3.304 13.004 4.127 C 13.359 4.95 13.537 5.831 13.537 6.77 C 13.537 7.698 13.359 8.573 13.003 9.396 C 12.648 10.219 12.166 10.938 11.557 11.552 C 10.947 12.167 10.231 12.651 9.409 13.005 C 8.586 13.36 7.705 13.537 6.767 13.537 Z M 6.766 12.401 C 8.333 12.401 9.664 11.852 10.757 10.755 C 11.85 9.658 12.397 8.33 12.397 6.77 C 12.397 5.203 11.85 3.873 10.757 2.78 C 9.664 1.686 8.333 1.14 6.764 1.14 C 5.207 1.14 3.879 1.686 2.782 2.78 C 1.684 3.873 1.135 5.204 1.135 6.772 C 1.135 8.33 1.684 9.657 2.781 10.755 C 3.879 11.852 5.207 12.401 6.766 12.401 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 1.234 1.230)\"/>"],
-    info: ["0 0 16 16", "<path d=\"M 6.217 10 L 7.217 10 L 7.217 6 L 6.217 6 L 6.217 10 Z M 6.666 4.767 C 6.822 4.767 6.953 4.716 7.058 4.613 C 7.164 4.511 7.217 4.384 7.217 4.233 C 7.217 4.073 7.164 3.938 7.059 3.83 C 6.953 3.721 6.823 3.667 6.667 3.667 C 6.511 3.667 6.381 3.721 6.275 3.83 C 6.169 3.938 6.117 4.073 6.117 4.233 C 6.117 4.384 6.169 4.511 6.275 4.613 C 6.38 4.716 6.511 4.767 6.666 4.767 Z M 6.671 13.333 C 5.752 13.333 4.888 13.158 4.079 12.808 C 3.271 12.458 2.564 11.981 1.958 11.375 C 1.353 10.769 0.875 10.062 0.525 9.253 C 0.175 8.443 0 7.579 0 6.658 C 0 5.738 0.175 4.873 0.525 4.064 C 0.875 3.255 1.353 2.55 1.958 1.95 C 2.564 1.35 3.271 0.875 4.081 0.525 C 4.89 0.175 5.755 0 6.675 0 C 7.595 0 8.46 0.175 9.269 0.525 C 10.079 0.875 10.783 1.35 11.383 1.95 C 11.983 2.55 12.458 3.256 12.808 4.067 C 13.158 4.878 13.333 5.743 13.333 6.662 C 13.333 7.581 13.158 8.445 12.808 9.254 C 12.458 10.062 11.983 10.768 11.383 11.372 C 10.783 11.975 10.078 12.453 9.267 12.805 C 8.456 13.157 7.59 13.333 6.671 13.333 Z M 6.675 12.333 C 8.247 12.333 9.583 11.781 10.683 10.675 C 11.783 9.569 12.333 8.231 12.333 6.658 C 12.333 5.086 11.784 3.75 10.686 2.65 C 9.589 1.55 8.249 1 6.667 1 C 5.1 1 3.764 1.549 2.658 2.647 C 1.553 3.745 1 5.085 1 6.667 C 1 8.233 1.553 9.569 2.658 10.675 C 3.764 11.781 5.103 12.333 6.675 12.333 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 1.333 1.333)\"/>"],
-    up: ["0 0 16 16", "<path d=\"M 3.775 4.312 C 3.709 4.312 3.648 4.3 3.592 4.278 C 3.537 4.256 3.481 4.217 3.425 4.162 L 0.125 0.862 C 0.037 0.773 -0.005 0.653 0 0.503 C 0.006 0.353 0.053 0.234 0.142 0.145 C 0.253 0.034 0.373 -0.013 0.5 0.003 C 0.628 0.02 0.742 0.073 0.842 0.162 L 3.775 3.095 L 6.709 0.162 C 6.798 0.073 6.917 0.023 7.067 0.012 C 7.217 0 7.337 0.05 7.425 0.162 C 7.537 0.25 7.584 0.367 7.567 0.512 C 7.55 0.656 7.498 0.778 7.409 0.878 L 4.125 4.162 C 4.07 4.217 4.014 4.256 3.959 4.278 C 3.903 4.3 3.842 4.312 3.775 4.312 L 3.775 4.312 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(-1 0 0 -1 11.795 10.050)\"/>"],
-    plus: ["0 0 16 16", "<path d=\"M 4.664 9.333 C 4.521 9.333 4.403 9.285 4.308 9.19 C 4.214 9.094 4.167 8.975 4.167 8.833 L 4.167 5.167 L 0.5 5.167 C 0.358 5.167 0.24 5.118 0.144 5.022 C 0.048 4.926 0 4.806 0 4.664 C 0 4.521 0.048 4.403 0.144 4.308 C 0.24 4.214 0.358 4.167 0.5 4.167 L 4.167 4.167 L 4.167 0.5 C 4.167 0.358 4.215 0.24 4.311 0.144 C 4.408 0.048 4.527 0 4.67 0 C 4.812 0 4.931 0.048 5.025 0.144 C 5.119 0.24 5.167 0.358 5.167 0.5 L 5.167 4.167 L 8.833 4.167 C 8.975 4.167 9.094 4.215 9.19 4.311 C 9.285 4.408 9.333 4.527 9.333 4.67 C 9.333 4.812 9.285 4.931 9.19 5.025 C 9.094 5.119 8.975 5.167 8.833 5.167 L 5.167 5.167 L 5.167 8.833 C 5.167 8.975 5.118 9.094 5.022 9.19 C 4.926 9.285 4.806 9.333 4.664 9.333 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 3.333 3.333)\"/>"],
-    x: ["0 0 16 16", "<path d=\"M 4.35 5.05 L 0.85 8.55 C 0.75 8.65 0.633 8.7 0.5 8.7 C 0.367 8.7 0.25 8.65 0.15 8.55 C 0.05 8.45 0 8.333 0 8.2 C 0 8.067 0.05 7.95 0.15 7.85 L 3.65 4.35 L 0.15 0.85 C 0.05 0.75 0 0.633 0 0.5 C 0 0.367 0.05 0.25 0.15 0.15 C 0.25 0.05 0.367 0 0.5 0 C 0.633 0 0.75 0.05 0.85 0.15 L 4.35 3.65 L 7.85 0.15 C 7.95 0.05 8.067 0 8.2 0 C 8.333 0 8.45 0.05 8.55 0.15 C 8.65 0.25 8.7 0.367 8.7 0.5 C 8.7 0.633 8.65 0.75 8.55 0.85 L 5.05 4.35 L 8.55 7.85 C 8.65 7.95 8.7 8.067 8.7 8.2 C 8.7 8.333 8.65 8.45 8.55 8.55 C 8.45 8.65 8.333 8.7 8.2 8.7 C 8.067 8.7 7.95 8.65 7.85 8.55 L 4.35 5.05 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 3.650 3.650)\"/>"],
-    tick: ["0 0 16 16", "<path d=\"M 5.683 9.7 L 10.4 4.983 L 9.633 4.233 L 5.683 8.183 L 3.683 6.183 L 2.933 6.933 L 5.683 9.7 Z M 6.667 13.333 C 5.756 13.333 4.894 13.158 4.083 12.808 C 3.272 12.458 2.564 11.981 1.958 11.375 C 1.353 10.769 0.875 10.061 0.525 9.25 C 0.175 8.439 0 7.578 0 6.667 C 0 5.744 0.175 4.878 0.525 4.067 C 0.875 3.256 1.353 2.55 1.958 1.95 C 2.564 1.35 3.272 0.875 4.083 0.525 C 4.894 0.175 5.756 0 6.667 0 C 7.589 0 8.456 0.175 9.267 0.525 C 10.078 0.875 10.783 1.35 11.383 1.95 C 11.983 2.55 12.458 3.256 12.808 4.067 C 13.158 4.878 13.333 5.744 13.333 6.667 C 13.333 7.578 13.158 8.439 12.808 9.25 C 12.458 10.061 11.983 10.769 11.383 11.375 C 10.783 11.981 10.078 12.458 9.267 12.808 C 8.456 13.158 7.589 13.333 6.667 13.333 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 1.333 1.333)\"/>"],
-    yes: ["0 0 16 16", "<path d=\"M 3.517 7.433 C 3.45 7.433 3.389 7.422 3.333 7.4 C 3.278 7.378 3.222 7.339 3.167 7.283 L 0.15 4.267 C 0.05 4.167 0 4.044 0 3.9 C 0 3.756 0.05 3.633 0.15 3.533 C 0.25 3.433 0.367 3.383 0.5 3.383 C 0.633 3.383 0.75 3.433 0.85 3.533 L 3.517 6.2 L 9.567 0.15 C 9.667 0.05 9.786 0 9.925 0 C 10.064 0 10.183 0.05 10.283 0.15 C 10.383 0.25 10.433 0.369 10.433 0.508 C 10.433 0.647 10.383 0.767 10.283 0.867 L 3.867 7.283 C 3.811 7.339 3.756 7.378 3.7 7.4 C 3.644 7.422 3.583 7.433 3.517 7.433 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 2.783 4.267)\"/>"],
-    cash: ["0 0 16 16", "<path d=\"M 12.549 0 C 12.933 0 13.303 0.153 13.575 0.425 C 13.847 0.697 14 1.066 14 1.45 L 14 7.504 C 14 7.889 13.847 8.258 13.575 8.53 C 13.303 8.802 12.933 8.955 12.549 8.955 L 1.45 8.955 C 1.066 8.955 0.697 8.802 0.425 8.53 C 0.153 8.258 0 7.889 0 7.504 L 0 1.45 C 0 1.066 0.153 0.697 0.425 0.425 C 0.697 0.153 1.066 0 1.45 0 L 12.549 0 Z M 1.45 0.883 C 1.3 0.883 1.155 0.942 1.049 1.049 C 0.942 1.155 0.883 1.3 0.883 1.45 L 0.883 7.504 C 0.883 7.654 0.943 7.799 1.049 7.905 C 1.155 8.012 1.3 8.072 1.45 8.072 L 12.549 8.072 C 12.699 8.072 12.844 8.012 12.95 7.905 C 13.057 7.799 13.117 7.654 13.117 7.504 L 13.117 1.45 C 13.117 1.3 13.057 1.155 12.95 1.049 C 12.844 0.943 12.699 0.883 12.549 0.883 L 1.45 0.883 Z M 7 2.271 C 7.29 2.271 7.577 2.328 7.845 2.438 C 8.112 2.549 8.356 2.712 8.561 2.917 C 8.765 3.122 8.928 3.365 9.039 3.633 C 9.15 3.901 9.207 4.188 9.207 4.478 C 9.207 4.767 9.15 5.055 9.039 5.322 C 8.928 5.59 8.765 5.833 8.561 6.038 C 8.356 6.243 8.112 6.406 7.845 6.517 C 7.577 6.627 7.29 6.685 7 6.685 C 6.415 6.684 5.852 6.452 5.438 6.038 C 5.025 5.624 4.792 5.063 4.792 4.478 C 4.792 3.892 5.025 3.331 5.438 2.917 C 5.852 2.503 6.415 2.271 7 2.271 Z M 7 3.153 C 6.649 3.153 6.312 3.293 6.063 3.541 C 5.815 3.789 5.676 4.126 5.676 4.478 C 5.676 4.829 5.815 5.166 6.063 5.414 C 6.312 5.662 6.649 5.802 7 5.802 C 7.174 5.802 7.346 5.768 7.507 5.701 C 7.667 5.635 7.813 5.537 7.936 5.414 C 8.058 5.291 8.156 5.145 8.223 4.984 C 8.289 4.824 8.324 4.651 8.324 4.478 C 8.324 4.304 8.289 4.131 8.223 3.971 C 8.156 3.81 8.058 3.664 7.936 3.541 C 7.813 3.418 7.667 3.32 7.507 3.254 C 7.346 3.187 7.174 3.153 7 3.153 Z M 2.873 3.798 C 2.962 3.816 3.046 3.85 3.121 3.9 L 3.228 3.987 L 3.313 4.093 C 3.389 4.206 3.431 4.34 3.431 4.478 C 3.431 4.661 3.357 4.838 3.228 4.968 C 3.097 5.098 2.92 5.171 2.736 5.171 C 2.553 5.171 2.376 5.098 2.246 4.968 C 2.116 4.838 2.043 4.661 2.043 4.478 C 2.043 4.294 2.116 4.117 2.246 3.987 L 2.352 3.9 C 2.465 3.825 2.599 3.784 2.736 3.784 L 2.873 3.798 Z M 11.398 3.798 C 11.487 3.816 11.572 3.85 11.647 3.9 L 11.753 3.987 L 11.84 4.093 C 11.915 4.206 11.956 4.34 11.956 4.478 C 11.956 4.661 11.883 4.838 11.753 4.968 C 11.623 5.098 11.447 5.171 11.263 5.171 C 11.079 5.171 10.902 5.098 10.772 4.968 C 10.675 4.87 10.609 4.747 10.582 4.613 L 10.569 4.478 L 10.582 4.342 C 10.609 4.209 10.675 4.085 10.772 3.987 L 10.878 3.9 C 10.991 3.825 11.125 3.784 11.263 3.784 L 11.398 3.798 Z M 2.736 4.288 C 2.686 4.288 2.638 4.308 2.603 4.344 C 2.567 4.379 2.548 4.428 2.548 4.478 L 2.562 4.55 C 2.571 4.573 2.585 4.594 2.603 4.611 C 2.638 4.647 2.686 4.667 2.736 4.667 C 2.786 4.667 2.835 4.647 2.87 4.611 C 2.906 4.576 2.926 4.528 2.926 4.478 C 2.926 4.427 2.906 4.379 2.87 4.344 C 2.835 4.308 2.786 4.288 2.736 4.288 Z M 11.19 4.303 L 11.129 4.344 C 11.094 4.379 11.073 4.428 11.073 4.478 C 11.073 4.528 11.094 4.576 11.129 4.611 C 11.164 4.647 11.213 4.667 11.263 4.667 C 11.288 4.667 11.312 4.662 11.335 4.652 L 11.396 4.611 C 11.414 4.594 11.428 4.572 11.438 4.55 L 11.452 4.478 L 11.438 4.405 L 11.396 4.344 C 11.379 4.326 11.358 4.312 11.335 4.303 L 11.263 4.288 C 11.238 4.288 11.213 4.293 11.19 4.303 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 1.000 4)\"/>"],
-    card: ["0 0 16 16", "<path d=\"M 13 0 L 1 0 C 0.735 0 0.48 0.105 0.293 0.293 C 0.105 0.48 0 0.735 0 1 L 0 9 C 0 9.265 0.105 9.52 0.293 9.707 C 0.48 9.895 0.735 10 1 10 L 13 10 C 13.265 10 13.52 9.895 13.707 9.707 C 13.895 9.52 14 9.265 14 9 L 14 1 C 14 0.735 13.895 0.48 13.707 0.293 C 13.52 0.105 13.265 0 13 0 Z M 13 1 L 13 2.5 L 1 2.5 L 1 1 L 13 1 Z M 13 9 L 1 9 L 1 3.5 L 13 3.5 L 13 9 Z M 12 7.5 C 12 7.633 11.947 7.76 11.854 7.854 C 11.76 7.947 11.633 8 11.5 8 L 9.5 8 C 9.367 8 9.24 7.947 9.146 7.854 C 9.053 7.76 9 7.633 9 7.5 C 9 7.367 9.053 7.24 9.146 7.146 C 9.24 7.053 9.367 7 9.5 7 L 11.5 7 C 11.633 7 11.76 7.053 11.854 7.146 C 11.947 7.24 12 7.367 12 7.5 Z M 8 7.5 C 8 7.633 7.947 7.76 7.854 7.854 C 7.76 7.947 7.633 8 7.5 8 L 6.5 8 C 6.367 8 6.24 7.947 6.146 7.854 C 6.053 7.76 6 7.633 6 7.5 C 6 7.367 6.053 7.24 6.146 7.146 C 6.24 7.053 6.367 7 6.5 7 L 7.5 7 C 7.633 7 7.76 7.053 7.854 7.146 C 7.947 7.24 8 7.367 8 7.5 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 1 3)\"/>"],
-    bank: ["0 0 16 16", "<path d=\"M 8.867 7.067 C 9.144 7.067 9.392 6.958 9.608 6.742 C 9.825 6.525 9.933 6.272 9.933 5.983 C 9.933 5.706 9.825 5.461 9.608 5.25 C 9.392 5.039 9.144 4.933 8.867 4.933 C 8.589 4.933 8.342 5.039 8.125 5.25 C 7.908 5.461 7.8 5.706 7.8 5.983 C 7.8 6.272 7.908 6.525 8.125 6.742 C 8.342 6.958 8.589 7.067 8.867 7.067 Z M 1 10.117 L 1 11 L 1 1 L 1 10.117 Z M 1 12 C 0.744 12 0.514 11.9 0.308 11.7 C 0.103 11.5 0 11.267 0 11 L 0 1 C 0 0.744 0.103 0.514 0.308 0.308 C 0.514 0.103 0.744 0 1 0 L 11 0 C 11.267 0 11.5 0.103 11.7 0.308 C 11.9 0.514 12 0.744 12 1 L 12 3.233 L 11 3.233 L 11 1 L 1 1 L 1 11 L 11 11 L 11 8.783 L 12 8.783 L 12 11 C 12 11.267 11.9 11.5 11.7 11.7 C 11.5 11.9 11.267 12 11 12 L 1 12 Z M 6.967 9.117 C 6.589 9.117 6.289 9.006 6.067 8.783 C 5.844 8.561 5.733 8.267 5.733 7.9 L 5.733 4.117 C 5.733 3.739 5.844 3.442 6.067 3.225 C 6.289 3.008 6.589 2.9 6.967 2.9 L 11.467 2.9 C 11.844 2.9 12.144 3.008 12.367 3.225 C 12.589 3.442 12.7 3.739 12.7 4.117 L 12.7 7.9 C 12.7 8.267 12.589 8.561 12.367 8.783 C 12.144 9.006 11.844 9.117 11.467 9.117 L 6.967 9.117 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 2 2)\"/>"],
-    online: ["0 0 16 16", "<path d=\"M 2.365 0.918 L 0 0.918 L 0 0 L 2.471 0 C 2.919 0 3.282 0.363 3.282 0.812 L 3.282 7.165 C 3.282 7.613 2.919 7.977 2.471 7.977 L 0 7.977 L 0 7.059 L 2.365 7.059 L 2.365 0.918 Z\" fill=\"currentColor\" fill-rule=\"evenodd\" transform=\"matrix(1 0 0 1 10.759 4.717)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 11.677 6.588)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 2.471 L 0 2.471 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 11.677 8.000)\"/><path d=\"M 0 0.459 C 0 0.205 0.205 0 0.459 0 L 7.518 0 C 7.771 0 7.976 0.205 7.976 0.459 C 7.976 0.712 7.771 0.918 7.518 0.918 L 0.459 0.918 C 0.205 0.918 0 0.712 0 0.459 Z\" fill=\"currentColor\" fill-rule=\"evenodd\" transform=\"matrix(1 0 0 1 2.747 4.718)\"/><path d=\"M 0.918 0.918 L 0.918 11.082 L 7.553 11.082 L 7.553 0.918 L 0.918 0.918 Z M 0.706 0 C 0.316 0 0 0.316 0 0.706 L 0 11.294 C 0 11.684 0.316 12 0.706 12 L 7.765 12 C 8.155 12 8.471 11.684 8.471 11.294 L 8.471 0.706 C 8.471 0.316 8.155 0 7.765 0 L 0.706 0 Z\" fill=\"currentColor\" fill-rule=\"evenodd\" transform=\"matrix(1 0 0 1 2.500 2)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 4.618 6.941)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 4.618 9.059)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 4.618 11.177)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 8.147 6.941)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 8.147 9.059)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 8.147 11.177)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 6.382 6.941)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 6.382 9.059)\"/><path d=\"M 0 0 L 0.706 0 L 0.706 0.706 L 0 0.706 L 0 0 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 6.382 11.177)\"/>"],
-    time: ["0 0 16 16", "<path d=\"M 7 13.233 C 10.442 13.233 13.233 10.442 13.233 7 C 13.233 3.558 10.442 0.767 7 0.767 C 3.558 0.767 0.767 3.558 0.767 7 C 0.767 10.442 3.558 13.233 7 13.233 Z M 7 14 C 10.866 14 14 10.866 14 7 C 14 3.134 10.866 0 7 0 C 3.134 0 0 3.134 0 7 C 0 10.866 3.134 14 7 14 Z\" fill=\"currentColor\" fill-rule=\"evenodd\" transform=\"matrix(1 0 0 1 1 1)\"/><path d=\"M 2.877 0 C 3.089 0 3.26 0.172 3.26 0.384 L 3.26 3.794 C 3.26 3.941 3.204 4.082 3.104 4.189 L 0.663 6.783 C 0.518 6.938 0.275 6.945 0.121 6.8 C -0.034 6.655 -0.041 6.412 0.104 6.258 L 2.493 3.718 L 2.493 0.384 C 2.493 0.172 2.665 0 2.877 0 Z\" fill=\"currentColor\" fill-rule=\"evenodd\" transform=\"matrix(1 0 0 1 5.219 4.068)\"/>"],
-    warn: ["0 0 16 16", "<path d=\"M 0 12.667 L 7.333 0 L 14.667 12.667 L 0 12.667 Z M 1.733 11.667 L 12.933 11.667 L 7.333 2 L 1.733 11.667 Z M 7.403 10.717 C 7.545 10.717 7.664 10.668 7.758 10.572 C 7.853 10.476 7.9 10.356 7.9 10.214 C 7.9 10.071 7.852 9.953 7.755 9.858 C 7.659 9.764 7.54 9.717 7.397 9.717 C 7.255 9.717 7.136 9.765 7.042 9.861 C 6.947 9.958 6.9 10.077 6.9 10.22 C 6.9 10.362 6.948 10.481 7.045 10.575 C 7.141 10.669 7.26 10.717 7.403 10.717 Z M 6.9 8.867 L 7.9 8.867 L 7.9 5.133 L 6.9 5.133 L 6.9 8.867 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 0.667 1.333)\"/>"],
-    offline: ["0 0 16 16", "<path d=\"M 3.333 10 L 10 10 L 10 9 L 3.333 9 L 3.333 10 Z M 6.617 7.9 L 9.25 5.283 L 8.55 4.583 L 7.133 5.983 L 7.133 2.667 L 6.133 2.667 L 6.133 5.983 L 4.717 4.583 L 4.017 5.283 L 6.617 7.9 Z M 6.667 13.333 C 5.756 13.333 4.894 13.158 4.083 12.808 C 3.272 12.458 2.564 11.981 1.958 11.375 C 1.353 10.769 0.875 10.061 0.525 9.25 C 0.175 8.439 0 7.578 0 6.667 C 0 5.744 0.175 4.878 0.525 4.067 C 0.875 3.256 1.353 2.55 1.958 1.95 C 2.564 1.35 3.272 0.875 4.083 0.525 C 4.894 0.175 5.756 0 6.667 0 C 7.589 0 8.456 0.175 9.267 0.525 C 10.078 0.875 10.783 1.35 11.383 1.95 C 11.983 2.55 12.458 3.256 12.808 4.067 C 13.158 4.878 13.333 5.744 13.333 6.667 C 13.333 7.578 13.158 8.439 12.808 9.25 C 12.458 10.061 11.983 10.769 11.383 11.375 C 10.783 11.981 10.078 12.458 9.267 12.808 C 8.456 13.158 7.589 13.333 6.667 13.333 Z\" fill=\"currentColor\" fill-rule=\"nonzero\" transform=\"matrix(1 0 0 1 1.333 1.333)\"/>"],
+  /* ---------- icons ---------- */
+  const Ic = {
+    back: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7"/></svg>,
+    bell: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.8 2.5-2.8 2.5" strokeLinecap="round"/><circle cx="11.9" cy="17" r="0.4" fill="currentColor" stroke="none"/></svg>,
+    info: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.6" r="0.6" fill="currentColor"/></svg>,
+    chev: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>,
+    cash: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>,
+    card: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>,
+    bank: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10h18M5 10v8M19 10v8M9 10v8M15 10v8M3 18h18M12 3L3 7h18z"/></svg>,
+    online: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="11" y1="18" x2="13" y2="18"/></svg>,
+    attach: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.4-1.6h7L19 6h0a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.4"/></svg>,
+    plus: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg>,
+    x: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>,
+    tick: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>,
+    arrow: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>,
+    camBig: <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 8a2 2 0 0 1 2-2h2l1.4-1.6h7L19 6h0a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.6"/></svg>,
+    sealTick: <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>,
+    sealClock: <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>,
+    coins: <svg viewBox="0 0 120 120" fill="none" stroke="#fff" strokeWidth="3"><ellipse cx="60" cy="34" rx="34" ry="14"/><path d="M26 34v16c0 7.7 15.2 14 34 14s34-6.3 34-14V34"/><path d="M26 50v16c0 7.7 15.2 14 34 14s34-6.3 34-14V50"/></svg>,
   };
-  const Icon = ({ n, s = 20 }) => (
-    <svg width={s} height={s} viewBox={ICONS[n][0]} fill="none" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[n][1] }} />
-  );
 
   const METHODS = [
-    { id: 'Credit / Debit Card', short: 'Card', icon: 'card', kind: 'card' },
-    { id: 'Bank Transfer', short: 'Bank', icon: 'bank', kind: 'online' },
-    { id: 'Online Payment', short: 'Online', icon: 'online', kind: 'online' },
+    { id: 'Credit / Debit Card', icon: Ic.card },
+    { id: 'Bank Transfer', icon: Ic.bank },
+    { id: 'Online Payment', icon: Ic.online },
   ];
-  const methodOf = (id) => METHODS.find((m) => m.id === id) || METHODS[0];
+  const methodIcon = (id) => (METHODS.find((m) => m.id === id) || {}).icon || Ic.card;
+  const SHORT = { 'Credit / Debit Card': 'Card', 'Bank Transfer': 'Bank', 'Online Payment': 'Online' };
+  const shortLabel = (id) => SHORT[id] || id;
+  const proofKind = (method) => (method === 'Credit / Debit Card' ? 'card' : 'online');
 
-  /* ---------- proof photos: drawn, so no real customer data is shown ---------- */
-  const Note = ({ t }) => (
-    <g transform={t}>
-      <rect x="-46" y="-22" width="92" height="44" rx="2" fill="#d9e2d3" />
-      <rect x="-42" y="-18" width="84" height="36" rx="1" fill="none" stroke="#7f9a7c" strokeWidth="1" />
-      <circle r="11" fill="#b9cbb3" stroke="#7f9a7c" strokeWidth="1" />
-      <text x="-38" y="-7" fontSize="9" fontWeight="700" fill="#4c6a4c" fontFamily="Poppins, sans-serif">100</text>
-      <text x="38" y="15" fontSize="9" fontWeight="700" fill="#4c6a4c" fontFamily="Poppins, sans-serif" textAnchor="end">100</text>
-    </g>
-  );
-  const Scene = ({ kind }) => {
-    if (kind === 'cash') return (
-      <g>
-        <rect x="-200" y="-200" width="400" height="400" fill="#6d5a4a" />
-        <path d="M-200-58H200M-200 8H200M-200 74H200" stroke="#5d4c3e" strokeWidth="2" />
-        <Note t="translate(-6 -26) rotate(-14)" /><Note t="translate(4 0) rotate(-3)" /><Note t="translate(8 27) rotate(9)" />
-      </g>
-    );
-    if (kind === 'card') return (
-      <g>
-        <rect x="-200" y="-200" width="400" height="400" fill="#aeb4be" />
-        <g transform="rotate(-5)">
-          <path d="M-30-52H30V50l-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4z" fill="#fff" />
-          <rect x="-16" y="-43" width="32" height="5" fill="#3b3f47" />
-          <path d="M-22-28H22M-22-20H10M-22-12H16" stroke="#a9aeb7" strokeWidth="2.5" />
-          <text x="0" y="8" fontSize="13" fontWeight="700" fill="#1a1c21" textAnchor="middle" fontFamily="Poppins, sans-serif">200.00</text>
-          <text x="0" y="22" fontSize="7.5" fontWeight="600" fill="#5c6068" textAnchor="middle" fontFamily="Poppins, sans-serif">APPROVED</text>
-          <path d="M-22 32H22" stroke="#a9aeb7" strokeWidth="2.5" />
-        </g>
-      </g>
-    );
+  /* ---------- captured-proof thumbnail (looks like a real photo) ---------- */
+  function Shot({ kind }) {
     return (
-      <g>
-        <rect x="-200" y="-200" width="400" height="400" fill="#c4c8d0" />
-        <g transform="rotate(4)">
-          <rect x="-30" y="-56" width="60" height="112" rx="8" fill="#1a1c21" /><rect x="-26" y="-51" width="52" height="102" rx="5" fill="#fff" />
-          <circle cy="-20" r="11" fill="#5468fa" /><path d="M-5-20l4 4 7-8" stroke="#fff" strokeWidth="2.5" fill="none" />
-          <path d="M-16 4H16M-11 12H11" stroke="#a9aeb7" strokeWidth="3" /><rect x="-18" y="30" width="36" height="9" rx="3" fill="#eef0fe" />
-        </g>
-      </g>
-    );
-  };
-  // each extra photo of the same thing is framed a little differently
-  const CROPS = ['-60 -60 120 120', '-38 -50 92 92', '-66 -40 104 104', '-44 -58 100 100'];
-  const Shot = ({ kind, i = 0 }) => (
-    <svg className="cp-shot" viewBox={CROPS[i % 4]} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Payment proof photo"><Scene kind={kind} /></svg>
-  );
-
-  /* ---------- fields ---------- */
-  function Amount({ label, value, onChange, error, focus }) {
-    return (
-      <div className={'om-amount' + (error ? ' is-error' : '') + (focus ? ' is-focus' : '')}>
-        <span className="om-amount__cur">{CUR}</span>
-        <input className="om-amount__in" inputMode="decimal" type="text" aria-label={label} placeholder="0.00" value={value}
-               onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ''))} />
+      <div className={'shot shot--' + kind}>
+        <div className="shot__photo" aria-hidden="true">
+          <span className="shot__sheen" />
+          <span className="shot__doc" />
+        </div>
+        <span className="shot__type">{kind === 'cash' ? Ic.cash : kind === 'card' ? Ic.card : Ic.online}</span>
       </div>
     );
   }
 
-  function MethodSelect({ value, onChange, error, startOpen }) {
-    const [open, setOpen] = useState(!!startOpen);
+  /* ---------- amount field ---------- */
+  function AmountField({ value, onChange, placeholder, disabled, error, autoFocus }) {
+    const [focus, setFocus] = useState(false);
+    const cls = 'amount' + (focus ? ' is-focus' : '') + (disabled ? ' is-disabled' : '') + (error ? ' is-error' : '');
+    return (
+      <div className={cls}>
+        <input
+          inputMode="decimal" type="text" value={value} disabled={disabled} autoFocus={autoFocus}
+          placeholder={placeholder || '0.00'}
+          onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+          onChange={(e) => { const v = e.target.value.replace(/[^0-9.]/g, ''); onChange(v); }}
+        />
+        <span className="cur">{CUR}</span>
+      </div>
+    );
+  }
+
+  /* ---------- method select ---------- */
+  function MethodSelect({ value, onChange, disabled }) {
+    const [open, setOpen] = useState(false);
     const ref = useRef(null);
     useEffect(() => {
-      const out = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+      function out(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
       document.addEventListener('pointerdown', out);
       return () => document.removeEventListener('pointerdown', out);
     }, []);
+    const cls = 'select' + (!value ? ' is-placeholder' : '') + (open ? ' is-open' : '');
     return (
-      <div className={'om-dd' + (open ? ' is-open' : '') + (error ? ' is-error' : '')} ref={ref}>
-        <button type="button" className="om-dd__btn" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span className={value ? 'lbl' : 'ph'}>{value ? methodOf(value).short : 'Method'}</span>
-          <span className="cp-chev"><Icon n="up" s={16} /></span>
-        </button>
-        <div className="om-dd__menu" role="listbox">
-          {METHODS.map((m) => (
-            <div key={m.id} role="option" aria-selected={m.id === value} className={'om-dd__opt' + (m.id === value ? ' is-sel' : '')}
-                 onClick={() => { onChange(m.id); setOpen(false); }}>
-              <Icon n={m.icon} s={18} /><span>{m.id}</span>
-            </div>
-          ))}
-        </div>
+      <div className={cls} ref={ref} onClick={() => !disabled && setOpen((o) => !o)} style={disabled ? { opacity: .6, pointerEvents: 'none' } : null}>
+        {value ? <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{methodIcon(value)}<span style={{ fontSize: 12.5 }}>{shortLabel(value)}</span></span> : <span>Payment Via</span>}
+        <span className="cv">{Ic.chev}</span>
+        {open && (
+          <div className="select__menu" onClick={(e) => e.stopPropagation()}>
+            {METHODS.map((m) => (
+              <div key={m.id} className={'select__opt' + (m.id === value ? ' is-sel' : '')}
+                   onClick={() => { onChange(m.id); setOpen(false); }}>
+                {m.icon}<span>{m.id}</span>
+                {m.id === value && <span style={{ marginLeft: 'auto', color: 'var(--indigo)' }}>{Ic.tick}</span>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
 
-  function Proofs({ items, required, onAdd, onRemove }) {
-    if (!items.length) return (
-      <div>
-        <button type="button" className={'cp-attach om-btn om-btn--full ' + (required ? 'is-required' : 'om-btn--secondary')} onClick={onAdd}>
-          <Icon n="plus" /> Attach payment proof
-        </button>
-        {required && <Assist error>Proof is required to continue</Assist>}
-      </div>
-    );
+  /* ---------- proof row ---------- */
+  function ProofRow({ proofs, kind, onAdd, onRemove }) {
     return (
       <div>
-        <div className="cp-proofs">
-          {items.map((p, i) => (
-            <div className="cp-proof" key={p.id}>
-              <Shot kind={p.kind} i={i} />
-              <button type="button" onClick={() => onRemove(i)} aria-label="Remove photo"><Icon n="x" s={12} /></button>
+        <div className="proofs">
+          {proofs.map((p, i) => (
+            <div className="proof" key={p.id}>
+              <button className="proof__rm" onClick={() => onRemove(i)} aria-label="Remove">{Ic.x}</button>
+              <Shot kind={p.kind} />
             </div>
           ))}
-          {items.length < MAX && <button type="button" className="cp-proof cp-proof--add" onClick={onAdd} aria-label="Add another photo"><Icon n="plus" /></button>}
+          {proofs.length < 4 && (
+            <button className="proof-add" onClick={onAdd} aria-label="Add proof">{Ic.plus}</button>
+          )}
         </div>
-        {items.length === MAX && <Assist>{MAX} of {MAX} photos. That’s the limit.</Assist>}
+        <div className="proofs__hint" style={{ marginTop: 8 }}>Up to 4 photos</div>
       </div>
     );
   }
 
-  const Assist = ({ error, children }) => (
-    <div className={'om-assist' + (error ? ' is-error' : '')}>{error && <Icon n="info" s={12} />}{children}</div>
-  );
-  const Ready = () => <span className="om-tag om-tag--green">Ready</span>;
-
-  function Sheet({ title, body, onClose }) {
+  /* ---------- bottom sheet ---------- */
+  function Sheet({ icon, title, body, onClose }) {
     return (
-      <div className="cp-overlay">
-        <div className="cp-scrim" onClick={onClose} />
-        <div className="cp-sheet" role="dialog" aria-label={title}>
-          <span className="om-radiocard__ic"><Icon n="info" /></span>
-          <h2>{title}</h2>
-          <p>{body}</p>
-          <button type="button" className="om-btn om-btn--full" onClick={onClose}>Okay, got it</button>
+      <div className="overlay">
+        <div className="scrim" onClick={onClose} />
+        <div className="sheet">
+          <div className="sheet__grip" />
+          <div className="sheet__ic">{icon}</div>
+          <div className="sheet__h">{title}</div>
+          <div className="sheet__b">{body}</div>
+          <button className="btn" onClick={onClose}>Okay, got it</button>
         </div>
       </div>
     );
   }
 
+  /* ---------- camera overlay ---------- */
   function Camera({ label, kind, count, onClose, onCapture }) {
     const [flash, setFlash] = useState(false);
-    const shoot = () => { setFlash(true); setTimeout(() => { onCapture(); setFlash(false); }, 300); };
+    const shoot = () => {
+      setFlash(true);
+      setTimeout(() => { onCapture(); setFlash(false); }, 360);
+    };
     return (
-      <div className="cp-overlay cp-cam">
-        <div className="cp-cam__bar">
-          <button type="button" onClick={onClose} aria-label="Close camera"><Icon n="x" /></button>
-          <b>Proof of payment</b><span>{label}</span>
-        </div>
-        <div className="cp-cam__view">
-          <svg viewBox="-75 -100 150 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Scene kind={kind} /></svg>
-          <i className="cp-cam__frame" />
-          <p>Frame the {kind === 'cash' ? 'collected cash' : 'transaction confirmation'} and capture</p>
-          {flash && <i className="cp-cam__flash" />}
-        </div>
-        <div className="cp-cam__foot">
-          <span className="cp-cam__count">{count} of {MAX}</span>
-          <button type="button" className="cp-cam__shutter" onClick={shoot} aria-label="Capture" />
-          <span className="cp-cam__count" />
+      <div className="overlay">
+        <div className="camera">
+          <div className="camera__bar"><span className="camera__bar-ic">{Ic.attach}</span> Proof of Payment <small>{label}</small></div>
+          <div className="camera__view">
+            <div className="camera__grid" />
+            <div className="camera__corners"><i /></div>
+            <div className="camera__subject">
+              <span className="ic">{Ic.camBig}</span>
+              <span className="t">Frame the {kind === 'cash' ? 'collected cash' : 'transaction confirmation'} and capture</span>
+            </div>
+            <div className={'camera__flash' + (flash ? ' go' : '')} />
+          </div>
+          <div className="camera__controls">
+            <button className="camera__x" onClick={onClose}>{Ic.x}</button>
+            <button className="camera__shutter" onClick={shoot} aria-label="Capture" />
+            <div className={'camera__roll' + (count ? '' : ' empty')}>
+              {count ? <Shot kind={kind} /> : null}
+              {count ? <span className="badge">{count}</span> : null}
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
-  /* ---------- seeds: frozen states for the case-study frames ---------- */
-  const Q = new URLSearchParams(location.search);
-  ['static', 'embed', 'bare', 'fill'].forEach((k) => { if (Q.get(k) === '1') document.documentElement.classList.add('is-' + k); });
-  const pr = (n, kind) => Array.from({ length: n }, (_, i) => ({ id: 'seed-' + kind + i, kind }));
-  const CARD = 'Credit / Debit Card';
-  const SPLIT = { cash: '300', cashProofs: pr(1, 'cash'), other: '200', method: CARD, otherProofs: pr(1, 'card') };
-  const SEEDS = {
+  /* ============================================================ APP */
+  /* ---------- seed presets (for frozen case-study frames) ---------- */
+  var PARAMS = new URLSearchParams(location.search);
+  var SEED = PARAMS.get('seed') || '';
+  var STATIC = PARAMS.get('static') === '1';
+  var EMBED = PARAMS.get('embed') === '1';
+  var BARE = PARAMS.get('bare') === '1';
+  var FILL = PARAMS.get('fill') === '1';
+  if (BARE) document.documentElement.classList.add('is-bare');
+  if (EMBED) document.documentElement.classList.add('is-embed');
+  if (FILL) document.documentElement.classList.add('is-static', 'is-fill');
+  var proofs = (n, kind) => Array.from({ length: n }, (_, i) => ({ id: 'seed-' + kind + i, kind }));
+  var SEEDS = {
     empty:        {},
-    typing:       { cash: '300', driver: 'cash', focus: true },
-    cash:         { cash: '300', cashProofs: pr(1, 'cash') },
-    partial:      { cash: '300', other: '200', driver: 'cash', focus: true },
-    filled:       SPLIT,
-    methodneeded: { cash: '300', cashProofs: pr(1, 'cash'), other: '200', reqMethod: true, menu: true },
-    proofreq:     { ...SPLIT, cashProofs: [], reqCash: true },
-    exceeds:      { other: '600', method: CARD },
-    overpaid:     { cash: '600', cashProofs: pr(1, 'cash') },
-    maxproof:     { ...SPLIT, cashProofs: pr(4, 'cash') },
-    limit:        { other: '600', method: CARD, overlay: 'sheet-limit' },
+    typing:       { cash: '300' },
+    cash:         { cash: '300', cashProofs: proofs(1, 'cash') },
+    partial:      { cash: '300', cashProofs: proofs(1, 'cash'), other: '200' },
+    filled:       { cash: '300', cashProofs: proofs(2, 'cash'), other: '200', method: 'Credit / Debit Card', otherProofs: proofs(1, 'card') },
+    methodneeded: { cash: '300', cashProofs: proofs(1, 'cash'), other: '200' },
+    proofreq:     { cash: '300', reqCash: true, other: '200', method: 'Credit / Debit Card', otherProofs: proofs(1, 'card') },
+    exceeds:      { other: '600', method: 'Credit / Debit Card' },
+    overpaid:     { cash: '600', cashProofs: proofs(1, 'cash') },
+    maxproof:     { cash: '300', cashProofs: proofs(4, 'cash'), other: '200', method: 'Credit / Debit Card', otherProofs: proofs(1, 'card') },
+    limit:        { cash: '', other: '600', method: 'Credit / Debit Card', overlay: 'sheet-limit' },
     info:         { overlay: 'sheet-other' },
     camera:       { cash: '300', other: '200', overlay: 'cam-cash' },
-    offline:      { ...SPLIT, net: 'offline' },
-    slow:         { ...SPLIT, net: 'slow' },
-    cashonly:     { cash: '500', cashProofs: pr(1, 'cash') },
-    cardonly:     { other: '500', method: CARD, otherProofs: pr(1, 'card') },
-    queued:       { ...SPLIT, screen: 'success', net: 'offline' },
-    review:       { ...SPLIT, screen: 'review', cashProofs: pr(2, 'cash') },
-    success:      { ...SPLIT, screen: 'success' },
+    offline:      { net: 'offline', cash: '300', cashProofs: proofs(1, 'cash'), other: '200', method: 'Credit / Debit Card', otherProofs: proofs(1, 'card') },
+    slow:         { net: 'slow', cash: '300', cashProofs: proofs(1, 'cash'), other: '200', method: 'Credit / Debit Card', otherProofs: proofs(1, 'card') },
+    cashonly:     { cash: '500', cashProofs: proofs(1, 'cash') },
+    cardonly:     { other: '500', method: 'Credit / Debit Card', otherProofs: proofs(1, 'card') },
+    queued:       { screen: 'success', net: 'offline', cash: '300', other: '200', method: 'Credit / Debit Card' },
+    review:       { screen: 'review', cash: '300', cashProofs: proofs(2, 'cash'), other: '200', method: 'Credit / Debit Card', otherProofs: proofs(2, 'card') },
+    success:      { screen: 'success', cash: '300', other: '200', method: 'Credit / Debit Card' },
   };
-  const S = SEEDS[Q.get('seed')] || {};
-  const PROOF = Q.get('proof') !== '0'; // the seller's setting: &proof=0 turns the proof step off
+  var S = SEEDS[SEED] || {};
 
   function App() {
     const [screen, setScreen] = useState(S.screen || 'collect'); // collect | review | success
@@ -242,10 +216,9 @@
     const [note, setNote] = useState('');
     const [overlay, setOverlay] = useState(S.overlay || null); // sheet-other | sheet-limit | cam-cash | cam-other
     const [reqCash, setReqCash] = useState(!!S.reqCash);
-    const [reqOther, setReqOther] = useState(false);
-    const [reqMethod, setReqMethod] = useState(!!S.reqMethod);
+    const [reqOther, setReqOther] = useState(!!S.reqOther);
     const [net, setNet] = useState(S.net || 'online');
-    const [driver, setDriver] = useState(S.driver || null); // the field being typed in; the other one fills itself
+    const [driver, setDriver] = useState(null); // which amount the user is editing; the other auto-fills
     const [toast, setToast] = useState('');
     const idRef = useRef(0);
 
@@ -254,216 +227,292 @@
     const total = cashN + otherN;
     const remaining = Math.max(0, DUE - total);
     const onlineExceeds = otherN > DUE;
-    const overpaid = !onlineExceeds && total > DUE + 0.001;
-    const offline = net === 'offline';
-    const m = methodOf(method);
+    const overpaid = total > DUE + 0.001;
+    const pct = Math.min(100, (total / DUE) * 100);
 
     useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 2600); return () => clearTimeout(t); } }, [toast]);
-
-    // whatever is typed in one field, the balance goes to the other
-    const type = (which, v) => {
-      const n = parseFloat(v) || 0;
-      const rest = n > 0 && DUE - n > 0 ? String(+(DUE - n).toFixed(2)) : '';
-      setDriver(which);
-      setReqCash(false); setReqOther(false); setReqMethod(false);
-      if (which === 'cash') { setCash(v); setOther(rest); } else { setOther(v); setCash(rest); }
-    };
+    useEffect(() => { if (otherN > 0 && reqOther) setReqOther(false); }, [other]); // eslint-disable-line
+    useEffect(() => { if (cashN > 0 && reqCash) setReqCash(false); }, [cash]); // eslint-disable-line
+    // auto-split: the field the user edits drives the other, which fills with the remaining balance
+    useEffect(() => {
+      const split = (srcN) => (srcN > 0 ? (DUE - srcN > 0 ? String(+(DUE - srcN).toFixed(2)) : '') : '');
+      if (driver === 'cash') setOther(split(cashN));
+      else if (driver === 'other') setCash(split(otherN));
+    }, [cash, other, driver]); // eslint-disable-line
 
     const addProof = (which) => {
-      const item = { id: ++idRef.current, kind: which === 'cash' ? 'cash' : m.kind };
-      const list = which === 'cash' ? cashProofs : otherProofs;
-      if (list.length < MAX) (which === 'cash' ? setCashProofs : setOtherProofs)([...list, item]);
-      if (which === 'cash') setReqCash(false); else setReqOther(false);
-      setOverlay(null);
+      const kind = which === 'cash' ? 'cash' : proofKind(method);
+      const item = { id: ++idRef.current, kind };
+      if (which === 'cash') setCashProofs((p) => (p.length < 4 ? [...p, item] : p));
+      else setOtherProofs((p) => (p.length < 4 ? [...p, item] : p));
     };
 
-    const next = () => {
-      if (total <= 0) return setToast('Enter a collected amount');
-      if (onlineExceeds) return setOverlay('sheet-limit');
-      if (overpaid) return setToast('Exceeds the due amount');
-      if (remaining > 0) return setToast(fmt(remaining) + ' ' + CUR + ' still due');
-      if (otherN > 0 && !method) { setReqMethod(true); return; }
-      const needCash = PROOF && cashN > 0 && !cashProofs.length, needOther = PROOF && otherN > 0 && !otherProofs.length;
-      setReqCash(needCash); setReqOther(needOther);
-      if (!needCash && !needOther) setScreen('review');
+    const validate = () => {
+      if (net === 'offline') { setToast('No connection — can’t submit yet'); return false; }
+      if (total <= 0) { setToast('Enter a collected amount'); return false; }
+      if (onlineExceeds) { setOverlay('sheet-limit'); return false; }
+      if (overpaid) { setToast('Exceeds the due amount'); return false; }
+      if (remaining > 0) { setToast(fmt(remaining) + ' ' + CUR + ' still due'); return false; }
+      let ok = true;
+      if (cashN > 0 && cashProofs.length === 0) { setReqCash(true); ok = false; }
+      if (otherN > 0 && otherProofs.length === 0) { setReqOther(true); ok = false; }
+      if (!ok) { setToast('Attach payment proof'); return false; }
+      return true;
     };
+
+    const next = () => { if (validate()) setScreen('review'); };
 
     const reset = () => {
       setScreen('collect'); setCash(''); setOther(''); setMethod(''); setNote(''); setDriver(null);
-      setCashProofs([]); setOtherProofs([]); setReqCash(false); setReqOther(false); setReqMethod(false);
-      setOverlay(null); setToast(''); setNet('online');
+      setCashProofs([]); setOtherProofs([]); setReqCash(false); setReqOther(false); setOverlay(null); setNet('online');
     };
 
-    // the case-study modal drives the network toggle and reset
+    // parent-frame controls (case-study modal sends network + reset via postMessage)
     useEffect(() => {
-      const onMsg = (e) => {
-        const d = e.data;
-        if (e.source !== window.parent || !d || typeof d !== 'object') return;
-        if (d.type === 'pay-net' && ['online', 'slow', 'offline'].includes(d.net)) setNet(d.net);
+      function onMsg(e){
+        var d = e.data; if (!d || typeof d !== 'object') return;
+        if (d.type === 'pay-net' && ['online','slow','offline'].indexOf(d.net) > -1) setNet(d.net);
         else if (d.type === 'pay-reset') reset();
-      };
+      }
       window.addEventListener('message', onMsg);
       return () => window.removeEventListener('message', onMsg);
-    }, []);
+    }, []); // eslint-disable-line
 
-    const useRest = (which) => (
-      <button type="button" className="om-btn om-btn--plain om-btn--compact cp-rest" onClick={() => type(which, String(remaining))}>
-        Full amount
-      </button>
-    );
-
-    const collect = (
-      <React.Fragment>
-        <div className="cp-body">
-          {net !== 'online' && (
-            <div className="om-banner om-banner--warning">
-              <span className="om-banner__ic"><Icon n={offline ? 'offline' : 'warn'} s={18} /></span>
-              <span>{offline ? 'No connection. Record now, it submits when you’re back online.' : 'Weak connection. Submitting may take longer.'}</span>
+    /* ---------- screens ---------- */
+    const collectScreen = (
+      <div className="screen">
+        {net !== 'online' && (
+          <div className={'netbanner' + (net === 'slow' ? ' slow' : '')}>
+            {Ic.info}
+            <span>{net === 'offline' ? 'No connection. Record now, it submits when you’re back online.' : 'Weak connection. Submitting may take longer.'}</span>
+          </div>
+        )}
+        <div className="scroll">
+          {/* hero */}
+          <div className="hero">
+            <div className="hero__chip"><span className="dot" />Order #OM-4471</div>
+            <div className="hero__lbl">Total due</div>
+            <div className="hero__amt">{fmt(DUE)}<span className="cur">{CUR}</span></div>
+            <div className="hero__bar"><i style={{ width: pct + '%' }} /></div>
+            <div className="hero__bar-row">
+              <span>{fmt(total)} {CUR} collected</span>
             </div>
-          )}
+          </div>
 
-          <section className="om-card cp-due">
-            <div className="cp-line"><span>Total due</span><span>Order {ORDER}</span></div>
-            <div className="cp-due__amt">{fmt(DUE)} <small>{CUR}</small></div>
-            <div className="om-progress"><i style={{ width: Math.min(100, (total / DUE) * 100) + '%' }} /></div>
-            <div className="cp-line"><span>Collected <b>{fmt(total)}</b></span>{total > DUE ? <span>Over by <b>{fmt(total - DUE)}</b></span> : <span>Remaining <b>{fmt(remaining)}</b></span>}</div>
-          </section>
+          <div className="section__h">Payment method</div>
 
-          <section className="om-card cp-method">
-            <header>
-              <span className="om-radiocard__ic"><Icon n="cash" /></span>
-              <span className="om-radiocard__tx"><b>Cash</b><span>Handed over at the door</span></span>
-              {cashN > 0 && !overpaid && (!PROOF || cashProofs.length > 0) && <Ready />}
-              {total === 0 && useRest('cash')}
-            </header>
-            <Amount label="Cash amount" value={cash} onChange={(v) => type('cash', v)} error={overpaid} focus={S.focus && driver === 'cash'} />
-            {driver === 'other' && cashN > 0 && <Assist>Balance filled in for you</Assist>}
-            {overpaid && <Assist error>Exceeds due by {fmt(total - DUE)} {CUR}</Assist>}
-            {PROOF && cashN > 0 && !overpaid && (
-              <Proofs items={cashProofs} required={reqCash} onAdd={() => setOverlay('cam-cash')}
-                      onRemove={(i) => setCashProofs(cashProofs.filter((_, x) => x !== i))} />
-            )}
-          </section>
-
-          <section className="om-card cp-method">
-            <header>
-              <span className="om-radiocard__ic"><Icon n={m.icon} /></span>
-              <span className="om-radiocard__tx">
-                <b>Other method <button type="button" className="cp-info" onClick={() => setOverlay('sheet-other')} aria-label="What counts as another method?"><Icon n="info" s={16} /></button></b>
-                <span>Card, bank or online</span>
-              </span>
-              {otherN > 0 && !onlineExceeds && method && (!PROOF || otherProofs.length > 0) && <Ready />}
-              {total === 0 && useRest('other')}
-            </header>
-            <div className="cp-split">
-              <Amount label="Other method amount" value={other} onChange={(v) => type('other', v)} error={onlineExceeds} />
-              <MethodSelect value={method} error={reqMethod} startOpen={S.menu} onChange={(v) => { setMethod(v); setReqMethod(false); }} />
+          {/* CASH block */}
+          <div className="block">
+            <div className="block__head">
+              <span className="block__ic cash">{Ic.cash}</span>
+              <span className="block__t">Cash<small>Handed over at the door</small></span>
+              {cashN > 0 && cashProofs.length > 0 && <span className="block__done" title="Ready"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5 6.5 11l6-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>}
             </div>
-            {reqMethod && <Assist error>Select how it was received</Assist>}
-            {!reqMethod && driver === 'cash' && otherN > 0 && <Assist>Balance filled in for you</Assist>}
-            {onlineExceeds && <Assist error>Online can’t exceed the due</Assist>}
-            {PROOF && otherN > 0 && !onlineExceeds && method && (
-              <Proofs items={otherProofs} required={reqOther} onAdd={() => setOverlay('cam-other')}
-                      onRemove={(i) => setOtherProofs(otherProofs.filter((_, x) => x !== i))} />
+            <AmountField value={cash} onChange={(v) => { setCash(v); setDriver('cash'); }} error={overpaid} />
+            {cashN === 0 && remaining > 0 && (
+              <button className="qadd" onClick={() => { setCash(String(remaining)); setDriver('cash'); }}>
+                {Ic.plus} Use remaining · {fmt(remaining)} {CUR}
+              </button>
             )}
-          </section>
+            {overpaid && (
+              <div className="fieldmsg err">{Ic.info} Exceeds due by {fmt(total - DUE)} {CUR}</div>
+            )}
+            {cashN > 0 && (
+              cashProofs.length === 0
+                ? <button className={'attach' + (reqCash ? ' req' : '')} onClick={() => setOverlay('cam-cash')}>
+                    {Ic.attach} Attach payment proof{reqCash ? ' *' : ''}
+                  </button>
+                : <ProofRow proofs={cashProofs} kind="cash" onAdd={() => setOverlay('cam-cash')}
+                            onRemove={(i) => setCashProofs((p) => p.filter((_, x) => x !== i))} />
+            )}
+          </div>
 
-          <div className="om-field">
-            <label htmlFor="cp-note">Delivery note <span className="opt">(optional)</span></label>
-            <textarea id="cp-note" className="om-textarea" placeholder="Add a note" value={note} onChange={(e) => setNote(e.target.value)} />
+          {/* OTHER block */}
+          <div className="block">
+            <div className="block__head">
+              <span className="block__ic other">{method ? methodIcon(method) : Ic.card}</span>
+              <span className="block__t">Other Method<small>Card, bank, or online</small></span>
+              <span className="info" onClick={() => setOverlay('sheet-other')} style={{ color: 'var(--ink-4)', cursor: 'pointer', display: 'inline-flex', marginLeft: -3 }}>{Ic.info}</span>
+              {otherN > 0 && otherProofs.length > 0 && method && <span className="block__done" title="Ready"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5 6.5 11l6-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>}
+            </div>
+            <div className="split">
+              <AmountField value={other} onChange={(v) => { setOther(v); setDriver('other'); }} error={onlineExceeds} />
+              <MethodSelect value={method} onChange={setMethod} />
+            </div>
+            {otherN === 0 && remaining > 0 && (
+              <button className="qadd" onClick={() => { setOther(String(remaining)); setDriver('other'); }}>
+                {Ic.plus} Use remaining · {fmt(remaining)} {CUR}
+              </button>
+            )}
+            {onlineExceeds && (
+              <div className="fieldmsg err">{Ic.info} Online can’t exceed the due</div>
+            )}
+            {otherN > 0 && !onlineExceeds && !method && (
+              <div className="fieldmsg muted">Select how it was received</div>
+            )}
+            {otherN > 0 && !onlineExceeds && method && (
+              otherProofs.length === 0
+                ? <button className={'attach' + (reqOther ? ' req' : '')} onClick={() => setOverlay('cam-other')}>
+                    {Ic.attach} Attach payment proof{reqOther ? ' *' : ''}
+                  </button>
+                : <ProofRow proofs={otherProofs} kind={proofKind(method)} onAdd={() => setOverlay('cam-other')}
+                            onRemove={(i) => setOtherProofs((p) => p.filter((_, x) => x !== i))} />
+            )}
+          </div>
+
+          {/* NOTE */}
+          <div className="field">
+            <div className="field__lbl">Delivery note</div>
+            <textarea className="note" placeholder="Add a note (optional)" value={note}
+                      onChange={(e) => setNote(e.target.value)} />
           </div>
         </div>
-        <footer className="cp-foot">
-          <button type="button" className="om-btn om-btn--full" disabled={total <= 0 || reqCash || reqOther} onClick={next}>Next</button>
-        </footer>
-      </React.Fragment>
-    );
 
-    const Row = ({ icon, name, items, amount }) => (
-      <div className="cp-row">
-        <header>
-          <span className="om-radiocard__ic"><Icon n={icon} /></span>
-          <span className="om-radiocard__tx"><b>{name}</b><span>{PROOF ? items.length + (items.length === 1 ? ' photo' : ' photos') + ' attached' : 'No proof needed'}</span></span>
-          <b>{fmt(amount)}</b>
-        </header>
-        {items.length > 0 && <div className="cp-proofs">{items.map((p, i) => <div className="cp-proof" key={p.id}><Shot kind={p.kind} i={i} /></div>)}</div>}
+        <div className="action">
+          <button className={'btn' + (total <= 0 || net === 'offline' ? ' is-disabled' : '')} onClick={next}>
+            {net === 'offline'
+              ? <>Waiting for connection…</>
+              : <>Next {Ic.arrow}</>}
+          </button>
+        </div>
       </div>
     );
 
-    const review = (
-      <React.Fragment>
-        <div className="cp-body">
-          <section className="om-card cp-due">
-            <div className="cp-line"><span>Total collected</span><span className="om-tag om-tag--green">Matches the bill</span></div>
-            <div className="cp-due__amt">{fmt(total)} <small>{CUR}</small></div>
-            <div className="cp-line"><span>Order {ORDER}</span><span>Due <b>{fmt(DUE)}</b></span></div>
-          </section>
-          <div className="cp-h"><b>Payment breakdown</b><button type="button" className="om-btn om-btn--plain om-btn--compact" onClick={() => setScreen('collect')}>Edit</button></div>
-          <section className="om-card">
-            {cashN > 0 && <Row icon="cash" name="Cash" items={cashProofs} amount={cashN} />}
-            {otherN > 0 && <Row icon={m.icon} name={method} items={otherProofs} amount={otherN} />}
-          </section>
-          {note && <div className="om-note"><b>Note</b><br />{note}</div>}
+    const reviewScreen = (
+      <div className="review">
+        <div className="scroll">
+          <div className="review-head">
+            <div className="review-head__t">Review collection</div>
+            <div className="review-head__s">Order #OM-4471 · check everything before you complete it.</div>
+          </div>
+          <div className="recon">
+            <div className="recon__col"><span className="k">Due</span><b>{fmt(DUE)} <small>{CUR}</small></b></div>
+            <div className="recon__eq"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5 6.5 11l6-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
+            <div className="recon__col r"><span className="k">Collected</span><b>{fmt(total)} <small>{CUR}</small></b></div>
+          </div>
+          <div className="sec-row"><span className="section__h">Payment breakdown</span><button className="sec-edit" onClick={() => setScreen('collect')}>Edit</button></div>
+          <div className="summary">
+            {cashN > 0 && (
+              <div className="summary__row">
+                <div className="summary__head">
+                  <span className="summary__ic" style={{ background: 'var(--green-50)', color: 'var(--green)' }}>{Ic.cash}</span>
+                  <span className="summary__tx"><b>Cash</b><small>{cashProofs.length} photo{cashProofs.length !== 1 ? 's' : ''} attached</small></span>
+                  <span className="summary__amt">{fmt(cashN)}</span>
+                </div>
+                {cashProofs.length > 0 && <div className="thumbstrip">{cashProofs.map((p) => <span className="t" key={p.id}><Shot kind={p.kind} /></span>)}</div>}
+              </div>
+            )}
+            {otherN > 0 && (
+              <div className="summary__row">
+                <div className="summary__head">
+                  <span className="summary__ic" style={{ background: 'var(--indigo-50)', color: 'var(--indigo)' }}>{methodIcon(method)}</span>
+                  <span className="summary__tx"><b>{method}</b><small>{otherProofs.length} photo{otherProofs.length !== 1 ? 's' : ''} attached</small></span>
+                  <span className="summary__amt">{fmt(otherN)}</span>
+                </div>
+                {otherProofs.length > 0 && <div className="thumbstrip">{otherProofs.map((p) => <span className="t" key={p.id}><Shot kind={p.kind} /></span>)}</div>}
+              </div>
+            )}
+            <div className="summary__total"><b>Total collected</b><span>{fmt(total)} {CUR}</span></div>
+          </div>
+          {note && (
+            <div className="block"><div className="block__t" style={{ fontSize: 12.5, color: 'var(--ink-3)', fontWeight: 600 }}>NOTE</div>
+              <div style={{ fontSize: 14, color: 'var(--ink-2)', lineHeight: 1.5 }}>{note}</div></div>
+          )}
         </div>
-        <footer className="cp-foot">
-          <button type="button" className="om-btn om-btn--line" onClick={() => setScreen('collect')}>Back</button>
-          <button type="button" className="om-btn om-btn--full" onClick={() => setScreen('success')}>{offline ? 'Save offline' : 'Confirm & complete'}</button>
-        </footer>
-      </React.Fragment>
+        <div className="action" style={{ display: 'flex', gap: 10 }}>
+          <button className="btn ghost" style={{ flex: '0 0 38%' }} onClick={() => setScreen('collect')}>Back</button>
+          <button className="btn" style={{ flex: 1 }} onClick={() => setScreen('success')}>Confirm &amp; Complete {Ic.tick}</button>
+        </div>
+      </div>
     );
 
-    const success = (
-      <React.Fragment>
-        <div className="cp-body cp-done">
-          <span className="cp-done__ic"><Icon n={offline ? 'time' : 'yes'} s={32} /></span>
-          <h2>{offline ? 'Recorded offline' : 'Payment collected'}</h2>
-          <p>{offline ? 'Saved on this device. It syncs by itself when you’re back online.' : 'Order ' + ORDER + ' is settled in full.'}</p>
-          <section className="om-card cp-receipt">
-            <div className="cp-line"><span>Order</span><b>{ORDER}</b></div>
-            {cashN > 0 && <div className="cp-line"><span>Cash</span><b>{fmt(cashN)} {CUR}</b></div>}
-            {otherN > 0 && <div className="cp-line"><span>{method}</span><b>{fmt(otherN)} {CUR}</b></div>}
-            <div className="cp-line cp-line--total"><span>Total</span><b>{fmt(total)} {CUR}</b></div>
-            <div className="cp-line"><span>Status</span>{offline ? <span className="om-tag om-tag--orange">Waiting to sync</span> : <span className="om-tag om-tag--green">Submitted</span>}</div>
-          </section>
+    const successScreen = (() => {
+      const queued = net === 'offline';
+      return (
+      <div className="success">
+        <div className={'success__seal' + (queued ? ' is-queued' : '')}>{queued ? Ic.sealClock : Ic.sealTick}</div>
+        <div className="success__h">{queued ? 'Recorded Offline' : 'Payment Collected'}</div>
+        <div className="success__sub">ORDER #OM-4471 · {fmt(total)} {CUR}</div>
+        {queued && <div className="success__queue">No connection at the doorstep. This collection is saved on the device and will sync automatically when you’re back online.</div>}
+        <div className="success__card">
+          {cashN > 0 && <div className="success__line"><span className="m"><i style={{ background: 'var(--green)' }} />Cash</span><span className="v">{fmt(cashN)} {CUR}</span></div>}
+          {otherN > 0 && <div className="success__line"><span className="m"><i style={{ background: 'var(--indigo)' }} />{method}</span><span className="v">{fmt(otherN)} {CUR}</span></div>}
+          <div className="success__line success__tot"><span className="m"><b>Total</b></span><span className="v"><b>{fmt(total)} {CUR}</b></span></div>
         </div>
-        <footer className="cp-foot"><button type="button" className="om-btn om-btn--full" onClick={reset}>Back to orders</button></footer>
-      </React.Fragment>
-    );
+        <div style={{ width: '100%', marginTop: 'auto', paddingBottom: 22 }}>
+          <button className="btn" onClick={reset}>Back to orders</button>
+        </div>
+      </div>
+      );
+    })();
 
     return (
-      <div className="cp-device">
-        <div className="cp-status">
-          <span>9:41</span>
-          <svg width="62" height="12" viewBox="0 0 62 12" fill="currentColor" aria-hidden="true">
-            <g opacity={offline ? .25 : 1}><rect y="8" width="3" height="4" rx="1" /><rect x="4.5" y="5.5" width="3" height="6.5" rx="1" /><g opacity={net === 'online' ? 1 : .25}><rect x="9" y="3" width="3" height="9" rx="1" /><rect x="13.5" width="3" height="12" rx="1" /></g></g>
-            <rect x="36.5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4" /><rect x="38" y="2" width="15" height="8" rx="1.8" /><rect x="59" y="4" width="1.6" height="4" rx=".8" opacity=".5" />
-          </svg>
-        </div>
-        <div className="cp-bar">
-          <button type="button" onClick={() => (screen === 'review' ? setScreen('collect') : reset())} aria-label="Back"><Icon n="back" /></button>
-          <h1>{screen === 'review' ? 'Review collection' : 'Collect payment'}</h1>
-          <button type="button" onClick={() => setOverlay('sheet-other')} aria-label="Help"><Icon n="help" /></button>
-        </div>
+      <div className="device-wrap">
+        <div className="device">
+          <div className="notch" />
+          <div className="statusbar">
+            <span>9:41</span>
+            <span className="icons">
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4.5" width="3" height="7.5" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1" opacity="0.3"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.4c2.3 0 4.4.9 5.9 2.4l1.1-1.2A10 10 0 0 0 8 .8 10 10 0 0 0 1 3.6l1.1 1.2A8.3 8.3 0 0 1 8 2.4z" opacity="0.5"/><path d="M8 6c1.2 0 2.2.45 3 1.2l1.1-1.2A6.4 6.4 0 0 0 8 4.5a6.4 6.4 0 0 0-4.1 1.5L5 7.2A4.4 4.4 0 0 1 8 6z" opacity="0.7"/><path d="M8 9l2-2a3 3 0 0 0-4 0z"/></svg>
+              <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="20" height="10" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="3" y="3" width="14" height="6" rx="1.2" fill="currentColor"/><rect x="22" y="4" width="1.6" height="4" rx="0.8" fill="currentColor" opacity="0.5"/></svg>
+            </span>
+          </div>
+          <div className="appbar">
+            <button className="appbar__back" onClick={() => screen === 'collect' ? reset() : setScreen('collect')}>{Ic.back}</button>
+            <div className="appbar__title">Collect Payment</div>
+            <button className="appbar__bell">{Ic.bell}</button>
+          </div>
 
-        {screen === 'collect' ? collect : screen === 'review' ? review : success}
+          {screen === 'collect' && collectScreen}
+          {screen === 'review' && reviewScreen}
+          {screen === 'success' && successScreen}
 
-        {overlay === 'sheet-other' && <Sheet title="Other payment method" body="The amount received by card, bank transfer, or online payment." onClose={() => setOverlay(null)} />}
-        {overlay === 'sheet-limit' && <Sheet title="Online payment limit" body={'Online payments can’t exceed the due amount of ' + fmt(DUE) + ' ' + CUR + '.'} onClose={() => setOverlay(null)} />}
-        {overlay === 'cam-cash' && <Camera label="Cash" kind="cash" count={cashProofs.length} onClose={() => setOverlay(null)} onCapture={() => addProof('cash')} />}
-        {overlay === 'cam-other' && <Camera label={m.short} kind={m.kind} count={otherProofs.length} onClose={() => setOverlay(null)} onCapture={() => addProof('other')} />}
-        {toast && <div className="om-toast om-toast--error cp-toast" role="status"><Icon n="info" s={16} />{toast}</div>}
+          {/* overlays */}
+          {overlay === 'sheet-other' && (
+            <Sheet icon={Ic.info} title="Other Payment Method"
+                   body="The amount received by card, bank transfer, or online payment."
+                   onClose={() => setOverlay(null)} />
+          )}
+          {overlay === 'sheet-limit' && (
+            <Sheet icon={Ic.info} title="Online Payment Limit"
+                   body={'Online payments can\u2019t exceed the due amount of ' + fmt(DUE) + ' ' + CUR + '.'}
+                   onClose={() => setOverlay(null)} />
+          )}
+          {overlay === 'cam-cash' && (
+            <Camera label="Cash" kind="cash" count={cashProofs.length}
+                    onClose={() => setOverlay(null)}
+                    onCapture={() => { addProof('cash'); if (cashProofs.length + 1 >= 4) setOverlay(null); }} />
+          )}
+          {overlay === 'cam-other' && (
+            <Camera label={method ? shortLabel(method) : 'Card'} kind={proofKind(method)} count={otherProofs.length}
+                    onClose={() => setOverlay(null)}
+                    onCapture={() => { addProof('other'); if (otherProofs.length + 1 >= 4) setOverlay(null); }} />
+          )}
+
+          {toast && <div className="toast"><span className="ic">{Ic.info}</span>{toast}</div>}
+        </div>
       </div>
     );
   }
 
-  /* ---------- standalone page: scale the phone to the window ---------- */
-  const fit = () => {
-    const c = document.documentElement;
-    const s = c.classList.contains('is-fill') ? innerWidth / 360 : Math.min(innerWidth / 384, innerHeight / 804, 1);
-    c.style.setProperty('--scale', s.toFixed(4));
-  };
-  addEventListener('resize', fit);
+  /* ---------- scaler ---------- */
+  function fit() {
+    if (FILL) {
+      document.documentElement.style.setProperty('--scale', (window.innerWidth / 390).toFixed(4));
+      return;
+    }
+    const s = Math.min(window.innerWidth / 430, window.innerHeight / 900, 1);
+    document.documentElement.style.setProperty('--scale', s.toFixed(3));
+  }
+  window.addEventListener('resize', fit);
   fit();
+
+  if (STATIC) {
+    document.documentElement.classList.add('is-static');
+    var cap = document.querySelector('.caption');
+    if (cap) cap.style.display = 'none';
+  }
 
   ReactDOM.createRoot(document.getElementById('root')).render(<App />);
 })();

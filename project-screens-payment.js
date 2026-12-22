@@ -11,27 +11,32 @@
   var PROTO = 'prototype-collect-payment.html';
 
   var FLOWS = [
-    ['The happy path', 'One bill, split and proved, then reviewed.', [
+    ['The happy path', 'One bill, split and prove, review, done.', [
       ['empty', 'Amount due', 'One order, one bill.'],
-      ['partial', 'Auto-split', 'Cash goes in, the balance fills itself.'],
-      ['filled', 'Split and proof', 'Cash and card, each with evidence.'],
+      ['partial', 'Auto-split', 'Cash in, card auto-fills the rest.'],
+      ['filled', 'Split + proof', 'Cash + card, evidence.'],
       ['review', 'Review', 'One combined record.'],
-      ['success', 'Collected', 'Done at the doorstep.'],
-      ['cashonly', 'All cash', 'One method still works on its own.']
+      ['success', 'Collected', 'Done at the doorstep.']
     ]],
-    ['Proof of payment', 'Captured inside the flow.', [
-      ['camera', 'Capture proof', 'Frame and shoot in the app.'],
-      ['maxproof', 'Four at most', 'The upload cap, stated plainly.'],
-      ['proofreq', 'Proof required', 'No continuing without it.']
+    ['One method only', 'No split needed, cash or card covers it all.', [
+      ['cashonly', 'All cash', 'Full amount, one method.'],
+      ['cardonly', 'All card', 'No cash at the door.']
+    ]],
+    ['Proof of payment', 'Capture evidence in-flow.', [
+      ['methodneeded', 'Pick method', 'Amount covered, method missing.'],
+      ['camera', 'Capture proof', 'Frame and shoot in-app.'],
+      ['maxproof', 'Four max', 'Upload cap reached.']
     ]],
     ['Guardrails', 'Amounts that don’t add up are caught.', [
-      ['methodneeded', 'Pick a method', 'Amount covered, method missing.'],
-      ['overpaid', 'Overpaid', 'Flagged on the field itself.'],
-      ['limit', 'Online limit', 'Explained in a sheet.']
+      ['proofreq', 'Proof required', 'Can’t continue without it.'],
+      ['exceeds', 'Online over due', 'Blocked inline.'],
+      ['overpaid', 'Overpaid', 'Exceeds the due amount.'],
+      ['limit', 'Online limit', 'Explained in a sheet.'],
+      ['info', 'What counts?', 'Other-method help.']
     ]],
     ['Connectivity', 'Doorsteps have dead zones.', [
       ['offline', 'Offline', 'Record now, submit later.'],
-      ['slow', 'Slow', 'A heads-up, and it still works.'],
+      ['slow', 'Slow', 'Heads-up, still works.'],
       ['queued', 'Queued', 'Saved offline, syncs itself.']
     ]]
   ];
@@ -39,12 +44,11 @@
   var css = [
     /* four pain points: two by two, no orphan */
     '@media (min-width: 561px) { .st-pains { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
-    '.sv .st-figure figcaption { font-size: 14px; font-weight: 400; margin: 0; }',
     '.pay-flow + .pay-flow { margin-top: clamp(48px, 6vw, 72px); }',
     '.pay-flow__head { margin-bottom: 20px; }',
     '.pay-flow__head h3 { font-size: 20px; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; }',
     '.pay-flow__head p { color: var(--text-dim); font-size: 15px; }',
-    '.pay-flow .st-row { display: grid; grid-template-columns: repeat(3, minmax(0, 272px)); justify-content: space-evenly; gap: 48px 24px; }',
+    '.pay-flow .st-row { gap: 48px clamp(24px, 6vw, 72px); }',
     '.pay-live { margin-top: 24px; border: 1px solid var(--line); border-radius: 20px; padding: clamp(24px, 3vw, 32px); display: flex; align-items: center; justify-content: space-between; gap: 20px 40px; flex-wrap: wrap; }',
     '.pay-live h3 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }',
     '.pay-live p { font-size: 15px; color: var(--text-dim); max-width: 60ch; }',
@@ -71,18 +75,44 @@
   st.textContent = css;
   document.head.appendChild(st);
 
+  // each frame boots its own React app, so frames wait (data-src) for the loader below
+  function phone(S, seed, title) {
+    return S.phone({ src: PROTO + '?seed=' + seed + '&static=1&bare=1', title: title, w: 390, h: 844 }).replace(' src="', ' data-src="');
+  }
+  window.payPhone = phone;
+
   function screens(P, S) {
     return FLOWS.map(function (f) {
       return '<div class="pay-flow"><div class="pay-flow__head"><h3>' + f[0] + '</h3><p>' + f[1] + '</p></div>' +
         S.stage(S.row(f[2].map(function (s) {
-          return S.figure(S.phone({ src: PROTO + '?static=1&bare=1&seed=' + s[0], title: 'Collect payment: ' + s[1] }), s[1], s[2]);
+          return S.figure(phone(S, s[0], 'Collect Payment, ' + s[1]), s[1], s[2]);
         }))) + '</div>';
     }).join('') +
     '<div class="pay-live"><div><h3>Try the prototype</h3><p>Split an amount across two methods, capture proof, hit the guardrails, and complete the order. The network switch is in the top bar.</p></div>' +
       '<button type="button" class="btn btn--primary" data-open-proto>Open prototype</button></div>';
   }
-  window.PROJECT_SCREENS = { tag: '15 screens, 4 flows' };
+  window.PROJECT_SCREENS = { tag: '18 screens, 5 flows' };
   (window.STUDY_PAGE = window.STUDY_PAGE || {}).screens = screens;
+
+  /* ---- load frames one at a time, as they near the viewport ---- */
+  window.addEventListener('load', function () {
+    var queue = [], busy = false;
+    function pump() {
+      var f = !busy && queue.shift();
+      if (!f) return;
+      busy = true;
+      var ended = false;
+      function done() { if (ended) return; ended = true; busy = false; setTimeout(pump, 160); }
+      f.addEventListener('load', done);
+      setTimeout(done, 4500); // a stalled frame never blocks the rest
+      f.src = f.getAttribute('data-src');
+      f.removeAttribute('data-src');
+    }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); queue.push(e.target); pump(); } });
+    }, { rootMargin: '400px' });
+    document.querySelectorAll('iframe[data-src]').forEach(function (f) { io.observe(f); });
+  });
 
   /* ---- live prototype modal ---- */
   var modal = null, opener = null;
@@ -96,7 +126,7 @@
       '<div class="pay-modal__net" role="group" aria-label="Simulate network">' +
         '<button type="button" data-net="online">Online</button><button type="button" data-net="slow">Slow</button><button type="button" data-net="offline">Offline</button></div>' +
       '<div><button type="button" data-reset>Reset</button><button type="button" data-close>Close</button></div></div>' +
-      '<iframe title="Collect payment prototype" src="' + PROTO + '?embed=1&bare=1"></iframe></div>';
+      '<iframe title="Collect payment prototype" src="' + PROTO + '?embed=1"></iframe></div>';
     document.body.appendChild(modal);
     setNet('online');
   }
