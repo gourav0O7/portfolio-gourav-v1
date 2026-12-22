@@ -298,6 +298,22 @@
   </div>
 </footer>
 
+<!-- Case-study framing only: ?one&s=<section> shows that section by itself. The design is untouched. -->
+<script>
+(function () {
+  var s = new URLSearchParams(location.search).get('s');
+  if (!s) return;
+  var ID = { nav: 'nav', hero: 'hero', stats: 'stats', brands: 'stats', designband: 'design', sol: 'services', net: 'network', why: 'why', cta: 'cta', foot: 'foot' };
+  [].forEach.call(document.body.children, function (el) {
+    if (el.tagName === 'SCRIPT') return;
+    var id = 'industries';
+    el.classList.forEach(function (c) { if (ID[c]) id = ID[c]; });
+    if (id !== s) el.style.display = 'none';
+  });
+  if (s === 'stats') { var st = document.querySelector('.stats').style; st.marginTop = '0'; st.paddingTop = '56px'; }
+  if (s === 'design') document.querySelector('.designband').style.marginTop = '0';
+})();
+</script>
 </body>
 </html>
 
