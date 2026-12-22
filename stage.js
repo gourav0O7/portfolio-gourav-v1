@@ -86,8 +86,8 @@ export function scenes() {
 
   const n = $('#nift'), im = $('.nift-img', n);
   S.nift = [
-    { aim: [-2.36, 1.5, 1.24], fov: 52, at: 'right', html: `<h2 class="stage-t">${html('.h2', n)}</h2><p class="stage-p">${html('.lede', n)}</p>` },
-    { name: 'Convocation day', aim: [-2.18, 2.4, 2.02], fov: 38, at: 'right', html: `<figure class="taped"><img src="${im.getAttribute('src')}" alt="${im.alt}" /></figure><a class="stage-go" href="nift.html">The college years</a>` },
+    { aim: [-2.14, 1.56, 1.24], fov: 54, at: 'right', html: `<h2 class="stage-t">${html('.h2', n)}</h2><p class="stage-p">${html('.lede', n)}</p>` },
+    { name: 'Convocation day', aim: [-1.6, 2.4, 2.06], fov: 36, at: 'right', html: `<figure class="taped"><img src="${im.getAttribute('src')}" alt="${im.alt}" /></figure><a class="stage-go" href="nift.html">The college years</a>` },
   ].map((b) => ({ view: 'nift', name: 'NIFT Kolkata', ...b }));
 
   const c = $('#contact'), mail = $('a[href^="mailto"]', c), li = $('a[href*="linkedin"]', c);

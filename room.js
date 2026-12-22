@@ -45,7 +45,7 @@ const VIEWS = {
   paint: { pos: [-1.42, 0.72, 1.34], yaw: -32, pitch: -8, lon: 104, lat: 72, gain: 1.1 },
   player: { pos: [-1.06, 1.3, 1.24], yaw: -8, pitch: -26, lon: 104, lat: 72, gain: 1.4 },
   e30: { pos: [-1.86, -0.12, 2.4], yaw: -90, pitch: -6, lon: 104, lat: 60 },
-  dog: { pos: [-0.2, -0.05, 0.82], yaw: -28, pitch: -20, lon: 104, lat: 72, gain: 1.35 },
+  dog: { pos: [-0.2, -0.05, 0.82], yaw: -28, pitch: -20, lon: 104, lat: 72, gain: 1.4, tint: [1.16, 1, 0.82] },
 };
 /* what each object is called and where it stands (two corners); `beat` opens a scene part-way in, `act` does something on the spot */
 const THINGS = {
@@ -76,7 +76,7 @@ const FS = /* glsl */`
   precision highp float;
   uniform sampler2D uMap, uMask, uShotA, uShotB, uTV;
   uniform vec3 uEye, uLo[2], uHi[2];
-  uniform vec4 uMon[2], uTel[2]; uniform vec3 uInk;
+  uniform vec4 uMon[2], uTel[2]; uniform vec3 uInk, uTint;
   uniform float uMix, uHasTV, uGlow, uLight, uAlpha, uGain, uTime, uFocus, uAper, uNameOn, uMoveMix, uMoveOn, uSpin, uRec, uTol;
   uniform sampler2D uName, uPaint, uThick, uMove, uLabel;
   uniform vec3 uCvO, uCvU, uCvV, uDisc, uCam;
@@ -115,7 +115,7 @@ const FS = /* glsl */`
         c = mix(c, mix(a, b, uMoveMix), e.x * e.y * uMoveOn);
       }
     }
-    c = 1.0 - pow(1.0 - c, vec3(uGain));       // open the exposure a little in the darker corners
+    c = 1.0 - pow(1.0 - c, uTint * uGain);       // open the exposure a little in the darker corners
     // the name, woven into the rug
     if (uNameOn > 0.0 && vP.z < 0.06) {
       vec2 q = (vP.xy - uRug.xy) / uRug.zw;
@@ -243,7 +243,7 @@ async function init() {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const m = new THREE.Mesh(geo, new THREE.RawShaderMaterial({
       vertexShader: VS, fragmentShader: (small ? '' : '#define FOCUS\n') + FS, transparent: true, side: THREE.DoubleSide,
-      uniforms: { ...shared, uMap: { value: tex(img, true) }, uMask: { value: tex(maskImg) }, uEye: { value: new THREE.Vector3(...v.pos) }, uAlpha: { value: 1 }, uGain: { value: v.gain || 1 }, uTexel: { value: new THREE.Vector2(1 / img.width, 1 / img.height) }, uTol: { value: v === VIEWS.paint ? 0.9 : 0.16 }, uRec: { value: v === VIEWS.player || v === VIEWS.paint ? 1 : 0 },
+      uniforms: { ...shared, uMap: { value: tex(img, true) }, uMask: { value: tex(maskImg) }, uEye: { value: new THREE.Vector3(...v.pos) }, uAlpha: { value: 1 }, uGain: { value: v.gain || 1 }, uTint: { value: new THREE.Vector3(...(v.tint || [1, 1, 1])) }, uTexel: { value: new THREE.Vector2(1 / img.width, 1 / img.height) }, uTol: { value: v === VIEWS.paint ? 0.9 : 0.16 }, uRec: { value: v === VIEWS.player || v === VIEWS.paint ? 1 : 0 },
         uMove: { value: black }, uMoveBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uMoveA: { value: new THREE.Vector4() }, uMoveB: { value: new THREE.Vector4() }, uMoveMix: { value: 0 }, uMoveOn: { value: 0 } },
     }));
     m.frustumCulled = false;
@@ -342,11 +342,13 @@ async function init() {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9), ptr = { x: 0, y: 0, tx: 0, ty: 0 }, hit = new THREE.Vector3();
   const hits = Object.entries(THINGS).flatMap(([key, t]) => t.boxes.map((b) => ({ key, box: new THREE.Box3(new THREE.Vector3(b[0], b[2], -b[4]), new THREE.Vector3(b[3], b[5], -b[1])) })));
   const setNdc = (e) => ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  const tag = document.querySelector('.room-tag');
+  let hovered = null;
+  const tag = document.querySelector('.room-tag'), at = { x: 0, y: 0 };
+  const tagTo = () => { if (tag) tag.style.transform = `translate(${Math.min(at.x + 20, innerWidth - 230)}px, ${hovered === 'dog' ? Math.max(8, at.y - 128) : Math.min(at.y + 18, innerHeight - 70)}px)`; };      // above the dog, so it never hides its face
   addEventListener('pointermove', (e) => {
     setNdc(e); ptr.tx = ndc.x; ptr.ty = ndc.y;
     if (e.target !== canvas || e.pointerType === 'touch') ndc.set(9, 9);
-    if (tag) tag.style.transform = `translate(${Math.min(e.clientX + 20, innerWidth - 230)}px, ${Math.min(e.clientY + 18, innerHeight - 70)}px)`;
+at.x = e.clientX; at.y = e.clientY; tagTo();
   });
   document.addEventListener('pointerleave', () => ndc.set(9, 9));
   function pick() {
@@ -355,12 +357,12 @@ async function init() {
     for (const h of hits) if (ray.ray.intersectBox(h.box, hit)) { const d = hit.distanceToSquared(ray.ray.origin); if (d < bd) { bd = d; best = h.key; } }
     return best;
   }
-  let hovered = null, navHover = null, glow = 0;
+  let navHover = null, glow = 0;
   const buttons = [...document.querySelectorAll('.room-places [data-go]')];
   const mark = (key) => buttons.forEach((b) => { if (b.dataset.go === key) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   function setHover(k) {
     if (k === hovered) return;
-    hovered = k; root.classList.toggle('room-hover', !!k && !navHover);
+    hovered = k; tagTo(); root.classList.toggle('room-hover', !!k && !navHover);
     if (k) {
       const t = THINGS[k]; glow = 0;
       for (let i = 0; i < 2; i++) { const b = t.boxes[i] || t.boxes[0]; shared.uLo.value[i].set(b[0], b[1], b[2]); shared.uHi.value[i].set(b[3], b[4], b[5]); }
@@ -522,7 +524,7 @@ async function init() {
     camera.updateMatrixWorld();
 
     { let k = from || drag ? null : navHover || pick(); if (stage.key && k && k !== 'work' && (THINGS[k].beat ? THINGS[k].beat[1] === stage.beat.id : k === stage.key)) k = null; setHover(k); }
-    glow += ((hovered && !(stage.key === 'work' && hovered === 'work') ? 1 : 0) - glow) * damp(9, dt); shared.uGlow.value = glow;
+    glow += ((hovered && hovered !== 'dog' && !(stage.key === 'work' && hovered === 'work') ? 1 : 0) - glow) * damp(9, dt); shared.uGlow.value = glow;
 
     // the monitor: whatever project is being read, or a slow run through the ones with screens
     if (shotB >= 0) {

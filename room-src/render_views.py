@@ -8,6 +8,7 @@ s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = spp; c.u
 c.max_bounces = 7; c.diffuse_bounces = 4; c.glossy_bounces = 3; c.transmission_bounces = 4; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6
 s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = .55
 s.render.use_simplify = True; s.render.simplify_subdivision_render = 2; c.texture_limit_render = '2048'      # keeps a render under a few GB
+for p in bpy.data.particles: p.render_step = 3                                 # 8 segments to a hair, not 32: the same picture for a quarter of the memory
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); s.collection.objects.link(co); s.camera = co; s.render.use_persistent_data = False
 for n in names.split(','):
     for o in bpy.data.objects:                                                 # the coat is half the memory, and only these two can see it
