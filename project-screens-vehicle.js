@@ -223,7 +223,7 @@
       heading: 'Knowing what needs you, before it goes overdue',
       lead: "This is where an operator lives day to day, usually on a phone, between trips. I designed the surface to answer one question fast (what needs me now?) and to let them act on it without ever leaving the row.",
       screens: [
-        { label: 'All reminders', url: U + 'reminders', wide: true, html: function () { return reminders('All', { wide: true }); }, note: "The default view. Every reminder across the fleet in one table, ordered so overdue and due-soon rise to the top. Status colour and a plain ‘time left’ column carry the urgency, so a scan is enough, you don't read dates to know where things stand.", points: ["Colour codes due / due-soon / overdue", "‘Time left’ instead of raw dates", "Act on a row without opening it"] },
+        { label: 'All reminders', url: U + 'reminders', wide: true, html: function () { return reminders('All', { wide: true }); }, note: "The default view. Every reminder across the fleet in one table, ordered so overdue and due-soon rise to the top. Status colour and a plain ‘time left’ column carry the urgency, so a scan is enough, you don't read dates to know where things stand.", points: ["Colour codes due / due-soon / overdue", "‘Time left’ instead of raw dates", "Act on a row without opening it"], pins: [[90.5, 36.7], [80.8, 36.7], [95.6, 36.7]] },
         { label: 'Due soon', url: U + 'reminders/due-soon', html: function () { return reminders('Due soon'); }, note: "Filtered to what's coming up, the planning view for booking a service before anything actually lapses." },
         { label: 'Overdue', url: U + 'reminders/overdue', html: function () { return reminders('Overdue'); }, note: "The escalation view. Anything past due, pulled out on its own so it can't get lost in a long list." },
         { label: 'Row actions', url: U + 'reminders', split: true, html: function () { return reminders('All', { open: 1, menu: menu }); }, note: "Complete, edit, snooze and delete all hang off the row's overflow menu, the table stays calm until you need it." },
@@ -304,10 +304,11 @@
     '.vs-open{display:block;width:100%;padding:0;border:0;background:none;text-align:left;cursor:zoom-in;border-radius:12px}.vs-open .st-browser{transition:border-color .2s}.vs-open:hover .st-browser{border-color:var(--accent)}',
     '.vs-cap{margin-top:16px;font-size:14px;line-height:1.55;color:var(--text-dim)}.vs-cap b{display:block;color:var(--text);font-weight:600;font-size:15px;margin-bottom:4px}',
     '.vs-fig--wide .vs-cap{display:grid;grid-template-columns:3fr 2fr;gap:12px 48px;margin-top:22px}.vs-cap ul{padding-left:18px;color:var(--text)}.vs-cap li+li{margin-top:6px}',
+    '.vs-cap ol{list-style:none;counter-reset:p;color:var(--text)}.vs-cap ol li{counter-increment:p;display:flex;gap:10px;align-items:center}.vs-cap ol li::before{content:counter(p);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font:600 13px/24px var(--font-sans);text-align:center}',
     '.vs-fig--split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:32px;align-items:center}.vs-fig--split .vs-cap{margin:0}',
     '.vs-lb{margin:auto;border:0;padding:0;background:none;max-width:96vw;max-height:94vh;overflow:auto;border-radius:12px}.vs-lb::backdrop{background:rgba(16,18,23,.72)}',
     '.vs-lb__x{position:sticky;left:0;display:block;margin:0 0 10px auto;border:0;border-radius:8px;background:#fff;color:#101217;font-size:14px;font-weight:600;padding:8px 14px}',
-    '@media(max-width:760px){.vs-grid{grid-template-columns:minmax(0,1fr)}.vs-fig--split{grid-template-columns:minmax(0,1fr);gap:16px}.vs-fig--wide .vs-cap{grid-template-columns:minmax(0,1fr)}.vs-scroll{overflow-x:auto;border-radius:12px}.vs-scroll .st-browser{width:500px}.vs-scroll--wide .st-browser{width:760px}}'
+    '@media(max-width:760px){.vs-grid{grid-template-columns:minmax(0,1fr)}.vs-fig--split{grid-template-columns:minmax(0,1fr);gap:16px}.vs-fig--wide .vs-cap{grid-template-columns:minmax(0,1fr)}.vs-scroll{overflow-x:auto;border-radius:12px}.vs-scroll .st-browser{width:500px}.vs-scroll--wide .st-browser,.vs-scroll--wide .sv-pinned{width:760px}}'
   ].join('\n');
 
   /* ---------------- build ---------------- */
@@ -316,9 +317,12 @@
   function group(S, m, mi) {
     return '<div class="vs-head"><small>' + m.name + '</small><h3>' + m.heading + '</h3><p>' + m.lead + '</p></div><div class="vs-grid">' +
       m.screens.map(function (s, i) {
-        var pts = s.points ? '<ul>' + s.points.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ul>' : '';
+        var list = s.pins ? 'ol' : 'ul';
+        var pts = s.points ? '<' + list + '>' + s.points.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</' + list + '>' : '';
+        // numbered pins tie each point to its place on the screen
+        var pins = (s.pins || []).map(function (p, n) { return '<i style="left:' + p[0] + '%;top:' + p[1] + '%">' + (n + 1) + '</i>'; }).join('');
         return '<figure class="vs-fig' + (s.wide ? ' vs-fig--wide' : s.split ? ' vs-fig--split' : '') + '">' +
-          '<div class="vs-scroll' + (s.wide ? ' vs-scroll--wide' : '') + '"><div class="vs-open" role="button" tabindex="0" aria-label="Enlarge: ' + s.label + '" data-vs="' + mi + '-' + i + '">' + frame(S, s) + '</div></div>' +
+          '<div class="vs-scroll' + (s.wide ? ' vs-scroll--wide' : '') + '"><div class="vs-open" role="button" tabindex="0" aria-label="Enlarge: ' + s.label + '" data-vs="' + mi + '-' + i + '">' + '<div class="sv-pinned">' + frame(S, s) + pins + '</div></div></div>' +
           '<figcaption class="vs-cap"><div><b>' + s.label + '</b>' + s.note + '</div>' + pts + '</figcaption></figure>';
       }).join('') + '</div>';
   }
@@ -326,6 +330,29 @@
   window.STUDY_PAGE = {
     hero: function (P, S) {
       return '<style>' + css + '</style>' + S.stage('<div class="vs-scroll vs-scroll--wide">' + frame(S, MODULES[0].screens[0]) + '</div>');
+    },
+    story: ['role', 'findings', 'tested', 'outcomes', 'measures'],
+    visuals: {
+      challenge: function (P, S) {
+        return S.compare({
+          title: 'Where servicing lived',
+          before: { rows: [{ label: 'Spreadsheets', steps: [] }, { label: 'WhatsApp', steps: [] }, { label: 'People’s heads', steps: [] }],
+            total: 'No single place', note: 'to see what was due, overdue or done.' },
+          after: { rows: [
+            { label: 'Service plan', steps: ['Set up once, for many vehicles'] },
+            { label: 'Reminders', steps: ['Overdue and due soon at the top'], key: true },
+            { label: 'Service history', steps: ['Cost, notes and proof'] } ],
+            total: '1 screen', note: 'for the whole fleet’s servicing.' }
+        });
+      },
+      approach: function (P, S) {
+        return S.flow({ title: 'How one service moves through the module', steps: [
+          { t: 'Plan', s: 'Group repeating tasks and attach the vehicles' },
+          { t: 'Remind', s: 'Due soon and overdue come to the top', key: true },
+          { t: 'Mark done', s: 'Add the cost, notes and proof' },
+          { t: 'Record', s: 'It joins the vehicle’s history, and the reminder repeats' }
+        ] });
+      }
     }
   };
   window.PROJECT_SCREENS = {
@@ -337,7 +364,7 @@
   // On phones the frames scroll sideways: start on the part that matters.
   window.addEventListener('load', function () {
     document.querySelectorAll('.vs-scroll').forEach(function (el) {
-      var at = el.querySelector('.vm-sheet, .vm-menu') ? 1 : el.querySelector('.om-modal') ? 0.5 : el.classList.contains('vs-scroll--wide') ? 0.38 : 0;
+      var at = el.querySelector('.vm-sheet, .vm-menu, .sv-pinned > i') ? 1 : el.querySelector('.om-modal') ? 0.5 : el.classList.contains('vs-scroll--wide') ? 0.38 : 0;
       el.scrollLeft = (el.scrollWidth - el.clientWidth) * at;
     });
   });
