@@ -56,8 +56,8 @@ def lying_dog(loc, ang=0, scale=1, hair=1.0):
             istail = not ishead and (p.y > .5 and (p - Vector((.02, .5, .115))).length > .115 or (p.x > .2 and p.y > .42))
             if istail: w['tail'] = 1; t = .74
             elif ishead:
-                m = sm(-.045, -.08, h.y); near = min((p - e).length for e in EYE); bare = near < .0105 or (p - NOSE).length < .0165; w['head'] = 0 if bare else 1 - m; w['muzzle'] = 0 if bare else m; w['ruff'] = sm(-.004, .04, h.y) * (0 if bare else 1)
-                t = .58 + .19 * m - .14 * m * sm(.014, .0, abs(p.x)) * sm(-.02, .004, h.z) - .18 * sm(.0, .05, h.z) * (1 - m) + .24 * sm(.0, -.04, h.z) * (1 - m) + .2 * max(0, 1 - min((p - e - Vector((0, 0, .012))).length for e in EYE) / .02)
+                m = sm(-.045, -.08, h.y); near = min((p - e).length for e in EYE); bare = near < .0142 or (p - NOSE).length < .0165; w['head'] = 0 if bare else 1 - m; w['muzzle'] = 0 if bare else m; w['ruff'] = sm(-.004, .04, h.y) * (0 if bare else 1)
+                t = .4 + .25 * sm(-.01, -.115, h.y) - .14 * m * sm(.014, .0, abs(p.x)) * sm(-.02, .004, h.z) - .14 * sm(.0, .05, h.z) * (1 - m) + .24 * sm(-.012, -.045, h.z) * (1 - .6 * m) + .12 * max(0, 1 - min((p - e - Vector((0, 0, .012))).length for e in EYE) / .02)
             elif p.z < .062 and (p.y < .02 or abs(p.x) > .15): w['leg'] = 1; t = .7
             else: k = max(sm(-.15, .45, v.normal.z), sm(.14, .2, p.z)); w['back'] = k; w['side'] = 1 - k; t = .44 + .22 * (1 - k) + .1 * sm(.1, -.1, p.y)
             w['lenb'] = min(1, .72 + .3 * sm(.12, .5, p.y) + .25 * nz); tone.append(t + .13 * nz)
@@ -74,7 +74,7 @@ def lying_dog(loc, ang=0, scale=1, hair=1.0):
     under = o.vertex_groups.new(name='under'); [under.add([v.index], min(1, sum(g_.weight for g_ in v.groups if vg['back'].index <= g_.group <= vg['side'].index)), 'REPLACE') for v in me.vertices]
     coat(o, 26000, .013, 8, 'under', (0, .16, -.12), .75)
     coat(o, 15000, .026, 12, 'back', (0, .5, -.06), .24, 'lenb'); coat(o, 15000, .034, 12, 'side', (0, .3, -.42), .26, 'lenb', clump=.45); coat(o, 11000, .0085, 9, 'leg', (0, -.22, -.08), .34)
-    coat(hd, 13000, .0105, 10, 'head', (0, .42, .05), .26); coat(hd, 12000, .0058, 9, 'muzzle', (0, .5, -.12), .2); coat(hd, 7000, .027, 12, 'ruff', (0, .46, -.16), .22, clump=.45); coat(o, 5000, .044, 12, 'tail', (.2, .3, -.16), .3, clump=.5)
+    coat(hd, 13000, .0115, 10, 'head', (0, .42, .05), .28, clump=.42); coat(hd, 12000, .0058, 9, 'muzzle', (0, .5, -.12), .26); coat(hd, 7000, .027, 12, 'ruff', (0, .46, -.16), .22, clump=.45); coat(o, 5000, .044, 12, 'tail', (.2, .3, -.16), .3, clump=.5)
     # ---- movement
     o.shape_key_add(name='Basis'); KB = {k: o.shape_key_add(name=k) for k in ('breath', 'lift', 'wag')}; piv = Vector((0, -.06, .1)); no = [v.normal.copy() for v in me.vertices]
     T0 = Vector(dog_curl((.03, .55, .07)))
@@ -85,7 +85,7 @@ def lying_dog(loc, ang=0, scale=1, hair=1.0):
     for k in KB.values(): k.slider_min = -1; k.value = 0
     H = empty(piv); H.name = 'DOG_head'; H.parent = g; H.scale = (1.13,) * 3; hd.parent = H; hd.matrix_local = Matrix.Translation(-piv); off = HC - piv; L = lambda x, y, z: Vector((x, y, z)) + off
     def on(ob, x, y, z, rx=0, ry=0, rz=0): ob.parent = H; ob.matrix_local = Matrix.Translation(L(x, y, z)) @ Euler((R(rx), R(ry), R(rz))).to_matrix().to_4x4(); return ob
-    wet = mat('dognose', '#1b1211', .3, bump=.9, bscale=900, coat=.35); lidm = mat('doglidskin', '#94704a', .85); iris = mat('dogeye', '#2a1408', .05, coat=1); rim = mat('doglid', '#1a100d', .45)
+    wet = mat('dognose', '#1b1211', .3, bump=.9, bscale=900, coat=.35); lidm = mat('doglidskin', '#8d7350', .85); iris = mat('dogeye', '#160a05', .16, coat=.25); rim = mat('doglid', '#120b09', .6)
     ns = grid(1, 1, 22, 16, None, wet)                                         # nose: broad on top, pinched below, with real nostrils
     for v in ns.data.vertices:
         u, t = (v.co.x + .5) * 2 - 1, v.co.z + .5; a = u * 1.75; w = .0165 * (.62 + .5 * math.sin(min(1, t * 1.15) * math.pi * .62)); z = (t - .5) * .026; bulge = math.cos(u * 1.4) * math.sin(min(1, .12 + t * .95) * math.pi) ** .5; no_ = math.exp(-((abs(u) - .47) / .17) ** 2 - ((t - .42) / .16) ** 2); v.co = (w * math.sin(a), -.0135 * bulge + .0068 * no_ + .006 * abs(u) ** 3, z * .92 + .0052 * (1 - u * u) * t - .0062 * u ** 4 * t - .0012)
@@ -95,16 +95,16 @@ def lying_dog(loc, ang=0, scale=1, hair=1.0):
         lip = [tree.find_nearest(Vector(hp(*(Vector((s * q_.x, q_.y, q_.z))))))[0] for a_, b__ in zip(K_, K_[1:]) for q_ in [a_.lerp(b__, t_ / 4) for t_ in range(4)]]; tube([q_ - piv for q_ in lip], .0011, rim, H)          # the lip, all the way back
         for k in range(7):                                                    # whiskers
             a, b_ = k % 3, k // 3; p0 = tree.find_nearest(Vector(hp(s * (.04 + .004 * a), -.135 + .017 * a, -.02 - .0065 * b_)))[0] - piv; q_ = p0 + Vector((s * (.03 + .007 * a), -.012 + .016 * a, -.004 - .006 * b_)); tube([p0, p0.lerp(q_, .55) + Vector((0, 0, .002)), q_], .00011, M['cream'], H)
-    EL_ = [(q_ - HC) + Vector((0, .0052, 0)) for q_ in EYE]
+    EL_ = [(q_ - HC) + Vector((0, .0072, 0)) for q_ in EYE]
     for s in (-1, 1):
-        on(lathe([(0, -.0106)] + [(.0106 * math.sin(a / 10 * math.pi), -.0106 * math.cos(a / 10 * math.pi)) for a in range(1, 10)] + [(0, .0106)], iris, seg=32), *(EL_[s > 0]))
+        on(lathe([(0, -.0134)] + [(.0134 * math.sin(a / 10 * math.pi), -.0134 * math.cos(a / 10 * math.pi)) for a in range(1, 10)] + [(0, .0134)], iris, seg=32), *(EL_[s > 0]))
         for nm, z0, z1, sg in (('U', 0, 1, 1), ('D', 0, 1, -1)):              # lids: two shells that meet when it sleeps
             sh = grid(1, 1, 20, 10, None, lidm)
-            for v in sh.data.vertices: a = (v.co.x) * math.pi * .98; e = (v.co.z + .5) * math.pi * .5; rr = .0116; v.co = (rr * math.sin(a) * math.cos(e), -rr * math.cos(a) * math.cos(e), sg * rr * math.sin(e))
+            for v in sh.data.vertices: a = (v.co.x) * math.pi * .98; e = (v.co.z + .5) * math.pi * .5; rr = .0145; v.co = (rr * math.sin(a) * math.cos(e), -rr * math.cos(a) * math.cos(e), sg * rr * math.sin(e))
             if sg < 0: sh.data.flip_normals()
-            sh.data.materials.append(fur); [sh.data.uv_layers.remove(q_) for q_ in list(sh.data.uv_layers)]; ut = sh.data.uv_layers.new(name='tone'); [setattr(q_, 'uv', (.66, .5)) for q_ in ut.data]; coat(sh, 260, .0046, 7, None, (0, .5, .1 * sg), .3)
+            sh.data.materials.append(fur); [sh.data.uv_layers.remove(q_) for q_ in list(sh.data.uv_layers)]; ut = sh.data.uv_layers.new(name='tone'); [setattr(q_, 'uv', (.5, .5)) for q_ in ut.data]
             sd = sh.modifiers.new('t', 'SOLIDIFY'); sd.thickness = .0012; on(sh, *(EL_[s > 0]), 0, s * 10, s * 20); sh.name = f'DOG_lid{nm}{"LR"[s > 0]}'
-            ln = tube([(.012 * math.sin(a), -.012 * math.cos(a), 0) for a in [(-1 + 2 * i / 12) * 1.25 for i in range(13)]], .0015, rim, sh)
+            ln = tube([(.015 * math.sin(a), -.015 * math.cos(a), 0) for a in [(-1 + 2 * i / 12) * 1.25 for i in range(13)]], .0015, rim, sh)
     for s in (-1, 1):                                                         # ears: broad at the root, hanging past the cheek, feathered
         def _(): pass
         e = grid(1, 1, 14, 20, None, None, parent=H)
@@ -119,5 +119,5 @@ def pose(breath=0, lift=0, wag=0, eyes=0, ear=0, turn=0, tilt=0):
     """0..1 each (wag -1..1)."""
     K = bpy.data.objects['DOG_body'].data.shape_keys.key_blocks; K['breath'].value = breath; K['lift'].value = lift; K['wag'].value = wag; H = bpy.data.objects['DOG_head']; H.rotation_euler = (R(-7 * lift), R(tilt), R(turn)); H['z0'] = H.get('z0', H.location.z); H['y0'] = H.get('y0', H.location.y); H.location.z = H['z0'] + .078 * lift; H.location.y = H['y0'] + .012 * lift
     for s in 'LR':
-        for nm, a in (('U', -46), ('D', 24)): q = bpy.data.objects[f'DOG_lid{nm}{s}']; b = q.get('rest') or q.rotation_euler.x; q['rest'] = b; q.rotation_euler.x = b + R(a) * eyes
+        for nm, a in (('U', -56), ('D', 26)): q = bpy.data.objects[f'DOG_lid{nm}{s}']; b = q.get('rest') or q.rotation_euler.x; q['rest'] = b; q.rotation_euler.x = b + R(a) * eyes
         e = bpy.data.objects['DOG_ear' + s]; b = e.get('rest'); b = e.rotation_euler.y if b is None else b; e['rest'] = b; e.rotation_euler.y = b + R(7 if s == 'L' else -13) * ear

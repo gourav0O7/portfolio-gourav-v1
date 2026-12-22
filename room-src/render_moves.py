@@ -31,6 +31,6 @@ x0, x1 = (int(min(q[0] for q in px)) - pad) // 8 * 8, (int(max(q[0] for q in px)
 s.render.use_border = s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x = (x0 + .1) / W, (x1 + .1) / W; s.render.border_min_y, s.render.border_max_y = 1 - (y1 - .1) / Hh, 1 - (y0 - .1) / Hh
 json.dump(dict(box=[x0 / W, y0 / Hh, (x1 - x0) / W, (y1 - y0) / Hh], n=len(frames)), open(f'{out}/{view}-{what}.json', 'w')); s.render.resolution_percentage = min(100, round(76000 / (x1 - x0)));          # pack.py keeps no more than 760 px
 print('CROP', view, what, x1 - x0, y1 - y0, flush=True); s.render.use_persistent_data = False; s.render.image_settings.file_format = 'PNG'; s.cycles.seed = 3
-for k, f in enumerate(frames):
+for k, f in sorted(enumerate(frames), key=lambda q: q[0] not in (0, 15, 25)):          # the telling ones first
     if os.path.exists(f'{out}/{view}-{what}-{k:02d}.png') and '--again' not in args: continue
     act(f); s.render.filepath = f'{out}/{view}-{what}-{k:02d}.png'; bpy.ops.render.render(write_still=True); print('MOVE', view, what, k, flush=True)
