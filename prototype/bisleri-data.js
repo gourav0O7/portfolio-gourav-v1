@@ -175,6 +175,22 @@
     if (!close) out += '<g font-family="Poppins,sans-serif" font-size="' + (o.label || 9.5) + '" font-weight="600" letter-spacing=".08em" fill="#7d8988" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">' +
       LABELS.map(function (l) { var p = TP([l[1], l[2]]); return '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '">' + l[0] + '</text>'; }).join('') + '</g>';
 
+    // o.parts: [10, 10, 2] draws the day as separate maps, broken at each join
+    var tone = {}, INK = ['#16211f', '#7b8987', '#b0bab8'];
+    if (o.parts) {
+      var at = 0, joins = '';
+      o.parts.forEach(function (n, g) {
+        var part = all.slice(at, at + n), d = '';
+        part.forEach(function (x, i) { tone[x.id] = INK[g % 3]; if (i) d += smooth(leg(part[i - 1].ll, x.ll).path.map(T)); });
+        out += '<g fill="none" stroke-linecap="round"><path d="' + d + '" stroke="#fff" stroke-width="7"/><path d="' + d + '" stroke="' + INK[g % 3] + '" stroke-width="4"/></g>';
+        at += n;
+        if (all[at]) {                        // ring the two stops a planner had to join by hand
+          var ja = T(LL(all[at - 1].ll)), jb = T(LL(all[at].ll));
+          joins += '<circle cx="' + ((ja[0] + jb[0]) / 2).toFixed(1) + '" cy="' + ((ja[1] + jb[1]) / 2).toFixed(1) + '" r="' + (dist(ja, jb) / 2 + 15).toFixed(1) + '" fill="#c93a32" fill-opacity=".12" stroke="#c93a32" stroke-width="2"/>';
+        }
+      });
+      out += joins;
+    }
     if (o.route) {
       var past = '', ahead = '', prev = DEPOT;
       all.concat([{ ll: DEPOT, status: 'pending' }]).forEach(function (x) {
@@ -192,7 +208,7 @@
     var r = o.pin || 9;
     all.slice().reverse().forEach(function (x) {
       var p = T(x.ll ? LL(x.ll) : [0, 0]), st = x.status, nx = o.next != null && o.next === x.id;
-      var col = st === 'fail' ? '#c93a32' : (st === 'done' || st === 'queued') ? '#8a9a97' : '#0e6b5c';
+      var col = tone[x.id] || (st === 'fail' ? '#c93a32' : (st === 'done' || st === 'queued') ? '#8a9a97' : '#0e6b5c');
       if (nx || o.focus) {
         out += '<g transform="translate(' + f(p) + ')"><ellipse rx="7" ry="3" fill="#0b2f29" opacity=".22"/><path d="M0 0C-5-8-14-14-14-23a14 14 0 0 1 28 0C14-14 5-8 0 0Z" fill="' + col + '" stroke="#fff" stroke-width="2"/>' +
           '<text y="-18.500" text-anchor="middle" font-family="Poppins,sans-serif" font-size="12" font-weight="700" fill="#fff">' + x.seq + '</text></g>';

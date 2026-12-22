@@ -28,6 +28,17 @@
     '@media (max-width:900px) { .bz-phones { grid-template-columns:repeat(2,minmax(0,272px)); } }',
     '@media (max-width:760px) { .bz-pair, .bz-hero { grid-template-columns:minmax(0,1fr); } .bz-hero > :last-child { width:min(248px,100%); margin:0 auto; } }',
     '@media (max-width:560px) { .bz-phones { grid-template-columns:minmax(0,272px); justify-content:center; } }',
+    '.bz-map { height:360px; border-radius:10px; overflow:hidden; margin-bottom:12px; }',
+    '.bz-pilot { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,3vw,40px); }',
+    '.bz-pilot h3 { font-size:18px; font-weight:600; line-height:1.45; } .bz-pilot h3 + p { margin-top:6px; color:var(--text-dim); font-size:15px; }',
+    '.bz-ba { background:var(--bg-2); border-radius:16px; padding:24px; display:grid; gap:20px; margin-bottom:20px; }',
+    '.bz-ba small { display:block; font-size:13px; font-weight:600; color:var(--text-faint); margin-bottom:8px; } .bz-ba div:last-child > small { color:var(--accent); }',
+    '.bz-ui { background:#fff; border:1px solid var(--line-2); border-radius:10px; padding:14px 16px; min-height:112px; font-family:Poppins,sans-serif; font-size:14px; line-height:1.5; color:#16211f; }',
+    '.bz-ui:not(.bz-ui--row) { display:grid; align-content:center; justify-items:start; }',
+    '.bz-ui b { display:block; font-weight:600; font-size:15px; } .bz-ui p { color:#5f6e6b; }',
+    '.bz-ui em { font-style:normal; color:#c93a32; } .bz-ui .t { display:inline-block; background:#fbedec; color:#c93a32; font-weight:600; font-size:12.5px; border-radius:6px; padding:2px 9px; margin-bottom:6px; }',
+    '.bz-ui--row { display:grid; align-content:center; grid-template-columns:52px minmax(0,1fr); align-items:center; } .bz-ui--row > strong { font-size:20px; font-weight:600; color:#c93a32; line-height:1.2; } .bz-ui--row > strong span { display:block; font-size:12.5px; font-weight:500; color:#5f6e6b; }',
+    '@media (max-width:760px) { .bz-pilot { grid-template-columns:minmax(0,1fr); } .bz-map { height:320px; } }',
     '.bz-modal { position:fixed; inset:0; z-index:100050; display:none; place-items:center; padding:16px; background:rgba(16,18,23,.5); }',
     '.bz-modal.is-open { display:grid; }',
     '.bz-modal__p { display:flex; flex-direction:column; background:#fff; border-radius:16px; overflow:hidden; width:min(1280px,96vw); height:min(860px,94vh); height:min(860px,94dvh); }',
@@ -79,6 +90,40 @@
         '<button type="button" class="btn" data-bz="driver" data-seed="">Open the driver app</button></div></div>' +
     '</div>';
   };
+
+  /* ---- story ---- */
+  function mapSide(cls, h, map, row, steps, total, note) {
+    return '<div class="sv-side ' + cls + '"><div class="sv-side__h">' + h + '</div><div class="bz-map">' + map + '</div>' +
+      '<div class="sv-rows"><div class="sv-row' + (cls ? ' is-key' : '') + '"><span class="sv-row__l">' + row + '</span><span class="sv-chips">' + steps.map(function (s) { return '<i>' + s + '</i>'; }).join('') + '</span></div></div>' +
+      '<div class="sv-total"><b>' + total + '</b>' + note + '</div></div>';
+  }
+  function pilot(change, before, after) {
+    return '<div><div class="bz-ba"><div><small>Before</small>' + before + '</div><div><small>After</small>' + after + '</div></div><h3>' + change.h + '</h3><p>' + change.b + '</p></div>';
+  }
+  page.story = ['role', 'outcomes', 'measures'];
+  page.visuals = {
+    challenge: function () {
+      var st = window.BIS.stops(), o = { w: 360, h: 360, stops: st, depot: true, pad: [22, 26, 22, 26], pin: 8, label: 9 };
+      function m(x) { var c = {}, k; for (k in o) c[k] = o[k]; for (k in x) c[k] = x[k]; return window.BIS.map(c); }
+      return '<figure class="sv"><figcaption>The same 22-stop day, planned twice</figcaption><div class="sv-compare">' +
+        mapSide('', 'Before', m({ parts: [10, 10, 2] }), 'By hand in Google Maps', ['Copy ten addresses', 'Plan', 'Repeat', 'Join'], '3 maps', 'The best order is lost at each join, ringed in red.') +
+        mapSide('is-after', 'After', m({ route: true }), 'In the planner', ['Upload', 'Check', 'Plan'], '1 route', 'The whole day in one order, built for the vehicle.') +
+        '</div></figure>';
+    },
+    approach: function (P, Study) {
+      return Study.options({ title: P.ideation.lead, items: P.ideation.alts.map(function (a, i) {
+        return { h: a.h, b: a.b.replace(/^Chosen\. /, ''), chosen: i === 2 };
+      }) });
+    }
+  };
+  page.blocks = [{ after: 'approach', label: 'Pilot', title: 'Two changes from the depot.', html: function (P) {
+    var c = P.validation.changes;
+    return '<p class="st-prose" style="margin:-16px 0 28px">' + P.validation.lead + '</p><div class="bz-pilot">' +
+      pilot(c[0], '<div class="bz-ui"><b>Wrong pincode</b><p>Unit 4B, Kamala Mills, Lower Parel, Mumbai <em>400103</em></p></div>',
+        '<div class="bz-ui bz-ui--row"><strong><span>Row</span>17</strong><div><b>Wrong pincode</b><p>Unit 4B, Kamala Mills, Lower Parel, Mumbai <em>400103</em></p></div></div>') +
+      pilot(c[1], '<div class="bz-ui"><b>Sea Breeze CHS</b><p>302, Sea Breeze CHS, no lift, Carter Rd, Bandra West, Mumbai 400050</p></div>',
+        '<div class="bz-ui"><span class="t">No lift</span><b>Sea Breeze CHS</b><p>302, Sea Breeze CHS, Carter Rd, Bandra West, Mumbai 400050</p></div>') + '</div>';
+  } }];
 
   /* ---- prototype window ---- */
   var modal, back;

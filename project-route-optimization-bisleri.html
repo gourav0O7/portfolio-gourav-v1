@@ -8,24 +8,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" />
-<link rel="stylesheet" href="study.css?v=1" />
+<link rel="stylesheet" href="study.css?v=2" />
 </head>
 <body class="study" data-project="route-optimization-bisleri">
 <div id="app"></div>
 <script>window.PROJECT_KEY = "route-optimization-bisleri";</script>
 <script src="projects-data.js"></script>
-<script>
-window.STUDY_PAGE = {
-  blocks: [
-    { after: 'screens', label: 'Outcomes', title: 'What changed.', html: function (P) {
-      return '<div class="st-metrics">' + P.outcomes.map(function (o) {
-        return '<div class="st-metric"><div class="st-metric__nums"><span>' + o.n + '</span></div><div class="st-metric__label">' + o.l + '</div></div>';
-      }).join('') + '</div>';
-    } }
-  ]
-};
-</script>
-<script src="project-screens-bisleri.js?v=3"></script>
-<script src="study.js?v=1"></script>
+<script src="prototype/bisleri-data.js?v=2"></script>
+<script src="project-screens-bisleri.js?v=4"></script>
+<script src="study.js?v=2"></script>
 </body>
 </html>
