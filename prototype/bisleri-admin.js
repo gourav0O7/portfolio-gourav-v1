@@ -23,15 +23,20 @@
     'Thane \u2014 Satellite Store': '19.2183,72.9781'
   };
 
-  // the sheet as uploaded: Excel order, with one missing, one wrong and one repeated row
+  // the sheet as uploaded: Excel order, with missing, wrong and repeated rows
   function freshRows(){
     var rows = window.BIS.stops().map(function(s){
       return { id:s.order, row:s.row, seq:s.seq, name:s.name, addr:s.addr, ll:s.ll, jars:s.jars, status:'ok' };
     }).sort(function(a,b){ return a.row - b.row; });
-    var miss = rows.filter(function(r){ return r.seq===8; })[0], pin = rows.filter(function(r){ return r.seq===5; })[0], twin = rows[7];
-    miss.addr = ''; miss.status = 'bad'; miss.errType = 'addr';
-    pin.addr = pin.addr.replace('400050','400500'); pin.was = pin.addr; pin.status = 'bad'; pin.errType = 'pin';
-    rows.push({ id:twin.id, row:24, dupOf:twin.row, seq:99, name:twin.name, addr:twin.addr, ll:twin.ll, jars:twin.jars, status:'dup' });
+    // about a third of a real sheet arrives wrong, so 7 of these 24 rows do too
+    var twins = [rows[7], rows[14]], WRONG = { 5:'400500', 12:'400103' };
+    rows.forEach(function(r){
+      if ([8,16,20].indexOf(r.seq) > -1){ r.addr = ''; r.status = 'bad'; r.errType = 'addr'; }
+      if (WRONG[r.seq]){ r.pin = r.addr.slice(-6); r.wrong = WRONG[r.seq]; r.addr = r.was = r.addr.replace(r.pin, r.wrong); r.status = 'bad'; r.errType = 'pin'; }
+    });
+    twins.forEach(function(t,i){
+      rows.push({ id:t.id, row:24+i, dupOf:t.row, seq:99, name:t.name, addr:t.addr, ll:t.ll, jars:t.jars, status:'dup' });
+    });
     return rows;
   }
   function planOrder(){ S.rows.sort(function(a,b){ return a.seq - b.seq; }); }
@@ -167,7 +172,7 @@
           '<div class="field"><label>Order sheet</label>' +
             '<div class="dropzone'+(hasFile?' is-filled':'')+'" data-act="pick">' +
               '<div class="ic">'+(hasFile?I.check:I.upload)+'</div>' +
-              (hasFile ? '<b>'+esc(S.fileName)+'</b><span>23 rows found \u00b7 click to replace</span>'
+              (hasFile ? '<b>'+esc(S.fileName)+'</b><span>24 rows found \u00b7 click to replace</span>'
                        : '<b>Drop the .xlsx here, or click to browse</b><span>Loads a sample Bisleri sheet</span>') +
               '<input id="fileInput" type="file" accept=".xlsx,.xls,.csv"/>' +
             '</div></div>' +
@@ -190,7 +195,7 @@
                : '<span class="pill pill--bad">'+(miss?'Missing address':'Wrong pincode')+'</span>';
       var addr = r.status==='bad'
         ? '<div class="rowaddr"><input class="rowinput is-err" data-fix="'+i+'" placeholder="Type the delivery address" value="'+esc(r.addr)+'"/>' +
-          '<span class="err">'+(miss ? 'The address cell is empty' : '400500 isn’t a Mumbai pincode. Did you mean 400050?')+'</span></div>'
+          '<span class="err">'+(miss ? 'The address cell is empty' : r.wrong+' doesn’t match this area. Did you mean '+r.pin+'?')+'</span></div>'
         : esc(r.addr) + (r.status==='dup' ? '<span class="rownote">Same order as row '+r.dupOf+' <button class="linkbtn" data-act="dropdup" data-i="'+i+'">Remove row</button></span>' : '');
       return '<tr class="'+(r.status==='ok'?'':'is-flag')+'"><td class="rownum">'+r.row+'</td><td class="rowid">'+esc(r.id)+'</td>' +
         '<td><b class="rowname">'+esc(r.name)+'</b></td><td>'+addr+'</td><td class="num">'+r.jars+'</td><td>'+pill+'</td></tr>';
@@ -539,7 +544,7 @@
     var pick = document.getElementById('fileInput');
     var dz = document.querySelector('[data-act="pick"]');
     if (dz) dz.addEventListener('click', function(){
-      S.fileName = 'bisleri_route_09jul.xlsx'; S.rows = freshRows(); render(); toast('Sheet loaded \u2014 23 rows found');
+      S.fileName = 'bisleri_route_09jul.xlsx'; S.rows = freshRows(); render(); toast('Sheet loaded \u2014 24 rows found');
     });
     var whSel = document.getElementById('whSel');
     if (whSel) whSel.addEventListener('change', function(){ S.warehouse = whSel.value; render(); });
