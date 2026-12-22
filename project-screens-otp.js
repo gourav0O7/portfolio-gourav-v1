@@ -45,10 +45,10 @@
   var GROUPS = [
     { h: 'The happy path', p: 'Pick the set, one code clears it.', f: [
       ['', 'The stop', 'Every parcel, one customer'],
-      ['select', 'Pick the set', 'Keep some back if you need'],
+      ['select', 'Pick the set', 'Keep one back if you need'],
       ['otp', 'One code', 'A single OTP for the set'],
       ['typed', 'Code entered', 'Ready to verify'],
-      ['success', 'Verified', 'Five parcels, one moment'],
+      ['success', 'Verified', 'Three parcels, one moment'],
       ['done', 'All cleared', 'Status per parcel'] ] },
     { h: 'When the code fights back', p: 'Wrong, locked and expired are all handled in place.', f: [
       ['error', 'Wrong code', 'Attempts counted down'],
