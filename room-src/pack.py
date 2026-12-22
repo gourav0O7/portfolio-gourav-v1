@@ -16,7 +16,7 @@ moves = {}
 for view, what in (('home', 'dog'), ('dog', 'dog'), ('player', 'arm')):
     if not os.path.exists(f'{src}/{view}-{what}.json'): print('no movement yet:', view); continue
     m = json.load(open(f'{src}/{view}-{what}.json')); n = m['n']
-    if not os.path.exists(f'{src}/{view}-{what}-{n - 1:02d}.png'): print('still rendering:', view, what); continue
+    if not all(os.path.exists(f'{src}/{view}-{what}-{i:02d}.png') for i in range(n)): print('still rendering:', view, what); continue
     cols = 5 if n > 5 else n; rows = -(-n // cols); f0 = Image.open(f'{src}/{view}-{what}-00.png'); w, h = f0.size
     if view != 'home' and w > 760: k = 760 / w; w, h = 760, round(h * k)                 # a sheet over 4096 px will not load on some phones
     sheet = Image.new('RGB', (w * cols, h * rows))
