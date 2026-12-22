@@ -62,8 +62,8 @@
         frame: sealed(S.browser({ src: BASE + '04-settings.html', title: 'Settings', url: 'admin.shopify.com' })),
         notes: [
           { x: 18.75, y: 58, t: P.principles[0].h, s: 'The Shopify admin menu and top bar stay in place.' },
-          { x: 48, y: 29, t: P.principles[3].h, s: 'Related settings sit together in one titled card.' },
-          { x: 62, y: 44, t: P.principles[2].h, s: 'Every on/off setting uses the same row and switch.' }
+          { x: 62, y: 29.2, t: P.principles[3].h, s: 'Related settings sit together in one titled card.' },
+          { x: 69.6, y: 52.8, t: P.principles[2].h, s: 'Every on/off setting uses the same row and switch.' }
         ]
       });
     }
