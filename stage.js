@@ -58,7 +58,7 @@ export function scenes() {
     { id: 'cars', view: 'off', aim: [-2.58, -0.3, 1.0], fov: 25, at: 'left', name: 'Hot Wheels', html: item('cars') },
     { id: 'e30', view: 'e30', aim: [-2.56, -0.05, 2.27], fov: 32, at: 'right', name: 'BMW M3 E30', html: item('e30') },
     { id: 'social', view: 'off', aim: [-2.58, -0.75, 0.86], fov: 36, at: 'left', name: 'Cars on social', html: item('social') },
-    { id: 'dog', view: 'dog', aim: [-0.86, 1.1, 0.2], fov: 44, at: 'left', name: 'Good boy', use: 'dog', html: item('dog') },
+    { id: 'dog', view: 'dog', aim: [-0.83, 1.1, 0.24], fov: 41, at: 'left', name: 'Good boy', use: 'dog', html: item('dog') },
   ];
   S.paint = [{ view: 'paint', aim: [-1.985, 1.7, 1.2], fov: 48, at: 'right', name: 'Painting', html: item('paint') }];
   S.records = [{
